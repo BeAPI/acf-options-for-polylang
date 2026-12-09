@@ -503,6 +503,34 @@ class Test_Main extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * Test get_default_value leaves the value of a numeric post id untouched when nothing is stored.
+	 *
+	 * The stored-value check only applies to localized option ids. original_option_id() returns 0
+	 * for a numeric post id: falling back would replace the loaded value (here set by an earlier
+	 * acf/load_value callback) by acf_get_value( 0 ), i.e. the bare field default_value.
+	 */
+	public function test_get_default_value_keeps_value_for_numeric_post_id() {
+		$this->set_polylang_language( 'fr' );
+		add_filter( 'bea.aofp.get_default_enable', '__return_true' );
+
+		$post_id = self::factory()->post->create();
+		acf_get_store( 'values' )->reset();
+
+		$field = [
+			'type'          => 'text',
+			'name'          => 'subtitle',
+			'key'           => 'field_subtitle',
+			'default_value' => 'Default subtitle',
+		];
+
+		$result = $this->main->get_default_value( 'Computed subtitle', $post_id, $field );
+
+		remove_all_filters( 'bea.aofp.get_default_enable' );
+
+		$this->assertSame( 'Computed subtitle', $result );
+	}
+
+	/**
 	 * Test get_default_value with an array of empty strings triggers fallback.
 	 */
 	public function test_get_default_value_with_empty_array() {

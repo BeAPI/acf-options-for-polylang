@@ -35,8 +35,8 @@
 * Removed custom PHP version check and compat.php; PHP requirement is now enforced by WordPress Requires PHP header (WP 5.2+)
 
 ### 📊 Testing & Quality
-* 63 unit tests, 94 assertions, 0 skips covering all main classes:
-  - 27 tests for Main class (filters, language switching, default values, untranslated context, switch/restore)
+* 64 unit tests, 95 assertions, 0 skips covering all main classes:
+  - 28 tests for Main class (filters, language switching, default values, untranslated context, switch/restore)
   - 19 tests for Helpers class (option IDs, localization detection, lang attribute, regex fragment)
   - 8 tests for Admin class (submitbox output, hooks, language display)
   - 6 tests for Requirements class (dependency checks, error display)

@@ -167,9 +167,13 @@ class Main {
 		 * so a true_false field with `default_value` 0 reached this filter as 0 and never fell back.
 		 * When nothing is stored for the localized post id, use the "All languages" value whatever $value is.
 		 *
+		 * Only localized option ids (e.g. `options_fr_FR`) are concerned: original_option_id() returns 0
+		 * for numeric post ids, so comparing ids alone would treat every post field as localized.
+		 *
 		 * @since 2.0.0
 		 */
-		$has_localized_value = $post_id === $original_post_id || $this->has_stored_value( $post_id, $field );
+		$is_localized_option = is_string( $post_id ) && $post_id !== $original_post_id;
+		$has_localized_value = ! $is_localized_option || $this->has_stored_value( $post_id, $field );
 
 		/**
 		 * According to his type, check the value to be not an empty string.
