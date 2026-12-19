@@ -99,28 +99,21 @@ async function graphql(request, query) {
 	return result.data;
 }
 
-test('WPGraphQL resolves both languages in the same anonymous request', async ({ page, admin, request }) => {
-	for (const lang of ['fr', 'en']) {
-		await edit(admin, lang);
-		await page.fill('#acf-field_contact_email', lang + '@example.org');
-		await save(page);
-	}
-	const data = await graphql(request, `{
-		viewer { id }
-		fr: themeSettings(language: "FR") { contactEmail }
-		en: themeSettings(language: "en") { contactEmail }
-		again: themeSettings(language: "FR") { contactEmail }
-	}`);
-	expect(data.fr).toEqual({ contactEmail: 'fr@example.org' });
-	expect(data.en).toEqual({ contactEmail: 'en@example.org' });
-	expect(data.again).toEqual(data.fr);
+test('WPGraphQL leaves the ACF group out of the anonymous schema', async ({ request }) => {
+	const response = await request.post('/?graphql', {
+		data: { query: '{ themeSettings(language: "fr") { contactEmail } }' },
+	});
+	const result = await response.json();
+	expect(result.errors[0].message).toContain('Cannot query field "themeSettings"');
 });
 
 test('WPGraphQL matches frontend fallback after clearing a translation', async ({ page, admin, request }) => {
 	const query = `{
 		viewer { id }
-		fr: themeSettings(language: "fr") { siteDescription }
-		en: themeSettings(language: "en") { siteDescription }
+		fr: publicSiteDescription(language: "FR")
+		en: publicSiteDescription(language: "en")
+		again: publicSiteDescription(language: "fr")
+		unknown: publicSiteDescription(language: "invalid")
 	}`;
 	for (const [lang, text] of [['all', 'Shared copy'], ['fr', 'Texte français'], ['en', 'English copy']]) {
 		await edit(admin, lang);
@@ -128,17 +121,19 @@ test('WPGraphQL matches frontend fallback after clearing a translation', async (
 		await save(page);
 	}
 	const before = await graphql(request, query);
-	expect(before.en.siteDescription).toBe('English copy');
-	expect(before.fr.siteDescription).toBe('Texte français');
+	expect(before.en).toBe('English copy');
+	expect(before.fr).toBe('Texte français');
+	expect(before.again).toBe(before.fr);
+	expect(before.unknown).toBeNull();
 
 	await edit(admin, 'en');
 	await page.fill(description, '');
 	await save(page);
 	const after = await graphql(request, query);
 	expect(after.fr).toEqual(before.fr);
-	expect(after.en.siteDescription).toBe('Shared copy');
+	expect(after.en).toBe('Shared copy');
 	const { current, strict } = await preview(page, 'en');
-	await expect(current.locator('dd').nth(1)).toHaveText(after.en.siteDescription);
+	await expect(current.locator('dd').nth(1)).toHaveText(after.en);
 	await expect(strict.locator('dd').nth(1)).toBeEmpty();
 });
 
@@ -155,9 +150,10 @@ test('WPGraphQL preserves an explicit false and a zero title', async ({ page, ad
 	}
 	const data = await graphql(request, `{
 		viewer { id }
-		en: themeSettings(language: "EN") { siteTitle enableFeature }
-		fr: themeSettings(language: "fr") { siteTitle enableFeature }
+		en: publicSiteTitle(language: "EN")
+		fr: publicSiteTitle(language: "fr")
+		enFlag: publicFeatureEnabled(language: "en")
+		frFlag: publicFeatureEnabled(language: "fr")
 	}`);
-	expect(data.en).toEqual({ siteTitle: '0', enableFeature: false });
-	expect(data.fr).toEqual({ siteTitle: 'France', enableFeature: true });
+	expect(data).toMatchObject({ en: '0', fr: 'France', enFlag: false, frFlag: true });
 });

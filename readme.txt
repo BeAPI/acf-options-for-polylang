@@ -48,6 +48,10 @@ No. Use ACF's get_field() and the_field() as before with the options page ID (e.
 
 They become temporarily unavailable but remain in the database. You can recover them by deactivating the plugin. After activation, set or copy your values per language using the Polylang language switcher in the admin bar.
 
+= How can I query translated options with WPGraphQL? =
+
+The plugin adds no GraphQL fields automatically. Follow the [WPGraphQL example](https://github.com/BeAPI/acf-options-for-polylang#translated-options-with-wpgraphql) to register selected public fields and query them by language.
+
 = Where is the full documentation (filters, API, excluding pages)? =
 
 See the [README on GitHub](https://github.com/BeAPI/acf-options-for-polylang#readme).
