@@ -81,49 +81,56 @@ class Graphql {
 				continue;
 			}
 
-			register_graphql_object_type( $type_name, [
-				'description' => sprintf( 'ACF Options Page fields: %s', $group['title'] ),
-				'fields'      => $graphql_fields,
-			] );
+			register_graphql_object_type(
+				$type_name,
+				[
+					'description' => sprintf( 'ACF Options Page fields: %s', $group['title'] ),
+					'fields'      => $graphql_fields,
+				]
+			);
 
-			register_graphql_field( 'RootQuery', $field_name, [
-				'type'        => $type_name,
-				'description' => sprintf( 'Get translated fields from ACF Options Page group: %s', $group['title'] ),
-				'args'        => [
-					'language' => [
-						'type'        => $language_type,
-						'description' => 'Polylang language code (e.g. ES, EN)',
+			register_graphql_field(
+				'RootQuery',
+				$field_name,
+				[
+					'type'        => $type_name,
+					'description' => sprintf( 'Get translated fields from ACF Options Page group: %s', $group['title'] ),
+					'args'        => [
+						'language' => [
+							'type'        => $language_type,
+							'description' => 'Polylang language code (e.g. ES, EN)',
+						],
 					],
-				],
-				'resolve'     => function ( $_root, $args ) use ( $field_map, $post_id ) {
-					$lang_switched = false;
-					$previous_lang = null;
+					'resolve'     => function ( $_root, $args ) use ( $field_map, $post_id ) {
+						$lang_switched = false;
+						$previous_lang = null;
 
-					if ( ! empty( $args['language'] ) && function_exists( 'PLL' ) ) {
-						$lang     = strtolower( $args['language'] );
-						$language = PLL()->model->get_language( $lang );
+						if ( ! empty( $args['language'] ) && function_exists( 'PLL' ) ) {
+							$lang     = strtolower( $args['language'] );
+							$language = PLL()->model->get_language( $lang );
 
-						if ( $language ) {
-							$previous_lang = PLL()->curlang;
-							PLL()->curlang = $language;
-							$lang_switched = true;
-						}
-					}
-
-					try {
-						$result = [];
-						foreach ( $field_map as $camel_name => $acf_name ) {
-							$result[ $camel_name ] = get_field( $acf_name, $post_id ) ?? null;
+							if ( $language ) {
+								$previous_lang = PLL()->curlang;
+								PLL()->curlang = $language;
+								$lang_switched = true;
+							}
 						}
 
-						return $result;
-					} finally {
-						if ( $lang_switched ) {
-							PLL()->curlang = $previous_lang;
+						try {
+							$result = [];
+							foreach ( $field_map as $camel_name => $acf_name ) {
+								$result[ $camel_name ] = get_field( $acf_name, $post_id ) ?? null;
+							}
+
+							return $result;
+						} finally {
+							if ( $lang_switched ) {
+								PLL()->curlang = $previous_lang;
+							}
 						}
-					}
-				},
-			] );
+					},
+				]
+			);
 		}
 	}
 
@@ -165,7 +172,7 @@ class Graphql {
 
 		foreach ( $group['location'] as $rules ) {
 			foreach ( $rules as $rule ) {
-				if ( isset( $rule['param'] ) && $rule['param'] === 'options_page' && $rule['operator'] === '==' ) {
+				if ( isset( $rule['param'] ) && 'options_page' === $rule['param'] && '==' === $rule['operator'] ) {
 					$slug = $rule['value'] ?? '';
 
 					return $options_pages[ $slug ] ?? 'options';
