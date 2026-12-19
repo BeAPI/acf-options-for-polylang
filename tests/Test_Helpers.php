@@ -15,35 +15,19 @@ use BEA\ACF_Options_For_Polylang\Helpers;
 class Test_Helpers extends \WP_UnitTestCase {
 
 	/**
-	 * Set up the test.
-	 */
-	public function set_up() {
-		parent::set_up();
-
-		\PLL()->init();
-	}
-
-	/**
-	 * Tear down the test.
-	 */
-	public function tear_down() {
-		parent::tear_down();
-	}
-
-	/**
 	 * Test original_option_id with a simple string.
 	 */
 	public function test_original_option_id_with_string() {
-		$post_id = 'options_fr_FR';
-
-		$result = Helpers::original_option_id( $post_id );
-
-		// pll_current_language() returns false when no curlang is set, so the suffix stays.
-		// When a language is active, the matching suffix is stripped.
-		$this->assertTrue(
-			'options' === $result || 'options_fr_FR' === $result,
-			'Expected options or options_fr_FR, got: ' . $result
-		);
+		$previous = PLL()->curlang;
+		try {
+			PLL()->curlang = false;
+			$this->assertSame( 'options_fr_FR', Helpers::original_option_id( 'options_fr_FR' ) );
+			PLL()->curlang = PLL()->model->get_language( 'fr' );
+			$this->assertSame( 'options', Helpers::original_option_id( 'options_fr_FR' ) );
+			$this->assertSame( 'options_en_US', Helpers::original_option_id( 'options_en_US' ) );
+		} finally {
+			PLL()->curlang = $previous;
+		}
 	}
 
 	/**
@@ -151,45 +135,19 @@ class Test_Helpers extends \WP_UnitTestCase {
 	 * Test is_option_page with excluded post_id.
 	 */
 	public function test_is_option_page_with_excluded_post_id() {
-		// First, we need to register an ACF options page to get a valid post_id.
-		if ( function_exists( 'acf_add_options_page' ) ) {
-			acf_add_options_page(
-				[
-					'page_title' => 'Test Page',
-					'menu_slug'  => 'test-page',
-					'post_id'    => 'test_page_settings',
-				]
-			);
+		$ids = [ 'theme-general-settings', 'adoption_records' ];
+		foreach ( $ids as $id ) {
+			$this->assertTrue( Helpers::is_option_page( $id ) );
 		}
-
-		// Add filter to exclude this specific post_id.
-		add_filter(
-			'bea.aofp.excluded_post_ids',
-			function ( $excluded ) {
-				$excluded[] = 'test_page_settings';
-				return $excluded;
-			}
-		);
-
-		$post_id = 'test_page_settings';
-
-		$result = Helpers::is_option_page( $post_id );
-
-		// Should return false for excluded post_id.
-		$this->assertFalse( $result, 'Excluded post_id should return false' );
-
-		// Remove filter.
-		remove_all_filters( 'bea.aofp.excluded_post_ids' );
+		add_filter( 'bea.aofp.excluded_post_ids', static fn() => $ids );
+		foreach ( $ids as $id ) {
+			$this->assertFalse( Helpers::is_option_page( $id ) );
+		}
+		$this->assertTrue( Helpers::is_option_page( 'options' ) );
 	}
 
-	/**
-	 * Test get_option_page_ids returns an array.
-	 */
-	public function test_get_option_page_ids_returns_array() {
-		$result = Helpers::get_option_page_ids();
-
-		// Should return an array.
-		$this->assertIsArray( $result );
+	public function test_registered_page_ids_include_the_custom_page() {
+		$this->assertContains( 'theme-general-settings', Helpers::get_option_page_ids() );
 	}
 
 	/**
@@ -289,13 +247,11 @@ class Test_Helpers extends \WP_UnitTestCase {
 		$this->assertStringContainsString( 'en_US', $fragment );
 	}
 
-	/**
-	 * Test locales_regex_fragment returns consistent cached results.
-	 */
-	public function test_locales_regex_fragment_is_cached() {
-		$first_call  = Helpers::locales_regex_fragment();
-		$second_call = Helpers::locales_regex_fragment();
-
-		$this->assertSame( $first_call, $second_call );
+	public function test_suffix_matching_changes_with_the_language_attribute() {
+		$this->assertTrue( Helpers::already_localized( 'options_fr_FR' ) );
+		$this->assertFalse( Helpers::already_localized( 'options_fr' ) );
+		add_filter( 'bea.aofp.lang_attribute', static fn() => 'slug' );
+		$this->assertTrue( Helpers::already_localized( 'options_fr' ) );
+		$this->assertFalse( Helpers::already_localized( 'options_fr_FR' ) );
 	}
 }

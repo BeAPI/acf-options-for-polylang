@@ -20,6 +20,7 @@ class Test_Admin extends \WP_UnitTestCase {
 	 * @var Admin
 	 */
 	private $admin;
+	private $previous_language;
 
 	/**
 	 * Set up the test.
@@ -30,20 +31,7 @@ class Test_Admin extends \WP_UnitTestCase {
 		// Set admin context for ACF options page.
 		set_current_screen( 'toplevel_page_theme-general-settings' );
 
-		// Simulate the options page request.
-		$_GET['page'] = 'theme-general-settings';
-
-		// Set REQUEST_URI to avoid warnings.
-		if ( ! isset( $_SERVER['REQUEST_URI'] ) ) {
-			$_SERVER['REQUEST_URI'] = '/wp-admin/admin.php?page=theme-general-settings';
-		}
-
-		// Force admin context.
-		if ( ! defined( 'WP_ADMIN' ) ) {
-			define( 'WP_ADMIN', true );
-		}
-
-		\PLL()->init();
+		$this->previous_language = PLL()->curlang;
 		$this->set_polylang_language( 'fr' );
 
 		// Reset the singleton to ensure init() is called in test context.
@@ -57,29 +45,20 @@ class Test_Admin extends \WP_UnitTestCase {
 	 * Tear down the test.
 	 */
 	public function tear_down() {
-		restore_previous_locale();
-		parent::tear_down();
-
-		// Reset screen and globals.
+		PLL()->curlang = $this->previous_language;
 		set_current_screen( 'front' );
-		unset( $_GET['page'] );
+		parent::tear_down();
 	}
 
-	/**
-	 * Switch Polylang current language and WordPress locale for testing.
-	 *
-	 * @param string $slug Language slug (e.g. 'fr', 'en').
-	 */
 	private function set_polylang_language( string $slug ): void {
-		$languages = \PLL()->model->get_languages_list();
-		foreach ( $languages as $lang ) {
-			if ( $slug === $lang->slug ) {
-				\PLL()->curlang = $lang;
-				switch_to_locale( $lang->locale );
-				return;
-			}
-		}
-		$this->fail( "Polylang language '{$slug}' not found." );
+		PLL()->curlang = PLL()->model->get_language( $slug );
+		$this->assertSame( $slug, pll_current_language() );
+	}
+
+	public function test_excluded_page_has_no_translation_notice() {
+		add_filter( 'bea.aofp.excluded_post_ids', static fn() => [ 'theme-general-settings' ] );
+		$this->expectOutputString( '' );
+		$this->admin->submitbox_before_major_actions( [ 'post_id' => 'theme-general-settings' ] );
 	}
 
 	/**
@@ -122,6 +101,7 @@ class Test_Admin extends \WP_UnitTestCase {
 
 		$this->assertStringContainsString( 'misc-pub-section', $output );
 		$this->assertStringContainsString( 'You are changing the options for language', $output );
+		$this->assertStringContainsString( 'language switcher', $output );
 	}
 
 	/**
@@ -187,7 +167,7 @@ class Test_Admin extends \WP_UnitTestCase {
 			$this->admin->submitbox_before_major_actions( $page );
 			$output = ob_get_clean();
 
-			$this->assertEmpty( $output, 'No output should be produced for invalid page data: ' . wp_json_encode( $page ) );
+			$this->assertSame( '', $output, 'No output should be produced for invalid page data: ' . wp_json_encode( $page ) );
 		}
 	}
 
@@ -206,7 +186,7 @@ class Test_Admin extends \WP_UnitTestCase {
 		$this->admin->submitbox_before_major_actions( $page );
 		$output = ob_get_clean();
 
-		$this->assertStringContainsString( 'Fran', $output, 'Output should contain the French language name.' );
+		$this->assertStringContainsString( 'Français', $output, 'Output should contain the French language name.' );
 		$this->assertStringNotContainsString( 'untranslated', $output, 'Output should NOT contain the untranslated message.' );
 	}
 }

@@ -29,6 +29,88 @@ class OptionsTest extends \WP_UnitTestCase {
 		acf_get_store( 'values' )->reset();
 	}
 
+	public function test_existing_unsuffixed_data_is_shared_without_copying_into_translations() {
+		update_option( 'theme-general-settings_site_title', 'Before activation' );
+		update_option( '_theme-general-settings_site_title', 'field_site_title' );
+		$this->language( false );
+		$this->assertSame( 'Before activation', get_field( 'site_title', self::PAGE ) );
+		$this->language( 'fr' );
+		update_field( 'field_site_title', 'Bonjour', self::PAGE );
+		$this->language( 'en' );
+		$this->assertSame( 'Before activation', get_field( 'site_title', self::PAGE ) );
+		$this->assertFalse( get_option( self::PAGE . '_en_US_site_title' ) );
+		$this->assertFalse( get_option( '_' . self::PAGE . '_en_US_site_title' ) );
+		$this->language( false );
+		update_field( 'field_site_title', 'After edit', self::PAGE );
+		$this->assertSame( 'After edit', get_option( self::PAGE . '_site_title' ) );
+		$this->language( 'en' );
+		$this->assertSame( 'After edit', get_field( 'site_title', self::PAGE ) );
+		$this->language( 'fr' );
+		$this->assertSame( 'Bonjour', get_field( 'site_title', self::PAGE ) );
+	}
+
+	public function test_explicit_context_ignores_disabled_fallback_without_polluting_cached_values() {
+		$this->language( false );
+		update_field( 'field_site_title', 'Common', self::PAGE );
+		$this->language( 'en' );
+		update_field( 'field_site_title', 'English', self::PAGE );
+		update_field( 'field_site_description', 'Local only', self::PAGE );
+		add_filter( 'bea.aofp.get_default', '__return_false' );
+		$this->assertSame( 'English', get_field( 'site_title', self::PAGE ) );
+		bea_aofp_switch_to_untranslated();
+		try {
+			$this->assertSame( 'Common', get_field( 'site_title', self::PAGE ) );
+			$this->assertNull( get_field( 'site_description', self::PAGE ) );
+			$this->assertSame( 'en', pll_current_language() );
+		} finally {
+			bea_aofp_restore_current_lang();
+		}
+		$this->assertSame( 'English', get_field( 'site_title', self::PAGE ) );
+		bea_aofp_restore_current_lang();
+		$this->assertSame( 'Local only', get_field( 'site_description', self::PAGE ) );
+	}
+
+	public function test_repeater_fallback_preserves_order_and_relationships_without_appending_shared_rows() {
+		$first  = self::factory()->post->create();
+		$second = self::factory()->post->create();
+		$this->language( false );
+		update_field(
+			'field_links_repeater',
+			[
+				[
+					'field_link_label' => 'A',
+					'field_link_related_post' => [ $first ],
+				],
+				[
+					'field_link_label' => 'B',
+					'field_link_related_post' => [ $second ],
+				],
+			],
+			self::PAGE
+		);
+		$this->language( 'en' );
+		$rows = get_field( 'links', self::PAGE );
+		$this->assertSame( [ 'A', 'B' ], array_column( $rows, 'label' ) );
+		$this->assertSame( $first, $rows[0]['related_post'][0]->ID );
+		$this->assertSame( $second, $rows[1]['related_post'][0]->ID );
+		$this->save_link( 'C', $second );
+		acf_get_store( 'values' )->reset();
+		$this->assert_link( 'C', $second );
+	}
+
+	public function test_exclusion_is_bidirectional_and_does_not_affect_other_pages() {
+		add_filter( 'bea.aofp.excluded_post_ids', static fn() => [ self::PAGE ] );
+		update_field( 'field_site_title', 'Paris', self::PAGE );
+		update_field( 'field_site_title', 'Accueil', 'options' );
+		$this->language( 'en' );
+		$this->assertSame( 'Paris', get_field( 'site_title', self::PAGE ) );
+		update_field( 'field_site_title', 'London', self::PAGE );
+		update_field( 'field_site_title', 'Home', 'options' );
+		$this->language( 'fr' );
+		$this->assertSame( 'London', get_field( 'site_title', self::PAGE ) );
+		$this->assertSame( 'Accueil', get_field( 'site_title', 'option' ) );
+	}
+
 	public function test_writes_are_isolated_across_languages_and_pages() {
 		foreach ( [ self::PAGE, 'options' ] as $page ) {
 			foreach ( [
@@ -60,7 +142,7 @@ class OptionsTest extends \WP_UnitTestCase {
 
 		set_current_screen( 'toplevel_page_theme-general-settings' );
 		acf_get_store( 'values' )->reset();
-		$this->assertEmpty( get_field( 'site_title', self::PAGE ) );
+		$this->assertSame( '', get_field( 'site_title', self::PAGE ) );
 		set_current_screen( 'front' );
 	}
 
@@ -103,7 +185,7 @@ class OptionsTest extends \WP_UnitTestCase {
 			10,
 			2
 		);
-		$this->assertEmpty( get_field( 'site_title', self::PAGE ) );
+		$this->assertSame( '', get_field( 'site_title', self::PAGE ) );
 		$this->assertSame( 'Other', get_field( 'site_title', 'options' ) );
 	}
 
@@ -186,6 +268,47 @@ class OptionsTest extends \WP_UnitTestCase {
 		$this->assertSame( $label, get_sub_field( 'label' ) );
 		$this->assertSame( $post_id, get_sub_field( 'related_post' )[0]->ID );
 		$this->assertFalse( have_rows( 'links', self::PAGE ) );
+	}
+
+	public function test_registered_name_attribute_uses_a_single_suffix_and_keeps_the_reference() {
+		add_filter( 'bea.aofp.lang_attribute', static fn() => 'name' );
+		update_field( 'field_site_title', 'Bonjour', self::PAGE );
+		$id = self::PAGE . '_Français';
+		$this->assertSame( 'Bonjour', get_option( $id . '_site_title' ) );
+		$this->assertSame( 'field_site_title', get_option( '_' . $id . '_site_title' ) );
+		$this->assertSame( $id, acf_get_valid_post_id( $id ) );
+		$this->assertSame( 'Bonjour', get_field( 'site_title', $id ) );
+	}
+
+	public function test_other_wordpress_objects_do_not_inherit_options() {
+		$this->language( false );
+		update_field( 'field_site_title', 'Common', 'options' );
+		$objects = [
+			self::factory()->post->create_and_get(),
+			self::factory()->user->create_and_get(),
+			self::factory()->term->create_and_get(),
+			self::factory()->comment->create_and_get(),
+		];
+		$this->language( 'fr' );
+		foreach ( $objects as $object ) {
+			update_field( 'field_site_title', get_class( $object ), $object );
+		}
+		$this->language( 'en' );
+		foreach ( $objects as $object ) {
+			$this->assertSame( get_class( $object ), get_field( 'site_title', $object ) );
+		}
+	}
+
+	public function test_legacy_empty_gallery_inherits_ordered_images_and_keeps_local_false() {
+		$this->language( false );
+		update_field( 'field_gallery', [ 15, 12 ], self::PAGE );
+		update_field( 'field_enable_feature', 1, self::PAGE );
+		$this->language( 'en' );
+		update_field( 'field_gallery', [], self::PAGE );
+		update_field( 'field_enable_feature', 0, self::PAGE );
+		acf_get_store( 'values' )->reset();
+		$this->assertSame( [ 15, 12 ], array_map( 'intval', get_field( 'gallery', self::PAGE, false ) ) );
+		$this->assertFalse( get_field( 'enable_feature', self::PAGE ) );
 	}
 
 	public function test_regular_post_is_not_localized() {

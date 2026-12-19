@@ -13,16 +13,18 @@
 	"env": {
 		"tests": {
 			"mappings": {
+				"wp-content/mu-plugins/rest-options.php": "./tests/mu-plugins/rest-options.php",
 				"wp-content/mu-plugins/public-options.php": "./tests/mu-plugins/public-options.php"
 			},
 			"config": {
 				"WP_ENVIRONMENT_TYPE": "local",
+				"AOFP_REST_TESTS": true,
 				"WP_HTTP_BLOCK_EXTERNAL": true,
 				"WP_AUTO_UPDATE_CORE": false
 			}
 		}
 	},
 	"lifecycleScripts": {
-		"afterStart": "wp-env run cli wp --skip-plugins plugin activate wp-graphql acf-options-for-polylang && wp-env run tests-cli wp --skip-plugins plugin activate wp-graphql acf-options-for-polylang"
+		"afterStart": "wp-env run cli wp --skip-plugins plugin activate wp-graphql acf-options-for-polylang && wp-env run tests-cli wp --skip-plugins plugin activate wp-graphql acf-options-for-polylang && wp-env run tests-cli wp aofp seed-rest"
 	}
 }

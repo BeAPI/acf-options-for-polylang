@@ -21,6 +21,7 @@ class Test_Main extends \WP_UnitTestCase {
 	 * @var Main
 	 */
 	private $main;
+	private $previous_language;
 
 	/**
 	 * Set up the test.
@@ -28,7 +29,9 @@ class Test_Main extends \WP_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 
-		\PLL()->init();
+		$this->previous_language = PLL()->curlang;
+		set_current_screen( 'front' );
+		acf_get_store( 'values' )->reset();
 
 		$this->main = Main::get_instance();
 	}
@@ -37,25 +40,18 @@ class Test_Main extends \WP_UnitTestCase {
 	 * Tear down the test.
 	 */
 	public function tear_down() {
-		restore_previous_locale();
+		PLL()->curlang = $this->previous_language;
+		acf_get_store( 'values' )->reset();
+		set_current_screen( 'front' );
 		parent::tear_down();
 	}
 
 	/**
-	 * Switch Polylang current language and WordPress locale for testing.
-	 *
-	 * @param string $slug Language slug (e.g. 'fr', 'en').
+	 * Keep the WordPress locale independent of Polylang.
 	 */
 	private function set_polylang_language( string $slug ): void {
-		$languages = \PLL()->model->get_languages_list();
-		foreach ( $languages as $lang ) {
-			if ( $slug === $lang->slug ) {
-				\PLL()->curlang = $lang;
-				switch_to_locale( $lang->locale );
-				return;
-			}
-		}
-		$this->fail( "Polylang language '{$slug}' not found." );
+		PLL()->curlang = PLL()->model->get_language( $slug );
+		$this->assertSame( $slug, pll_current_language() );
 	}
 
 	/**
@@ -80,11 +76,8 @@ class Test_Main extends \WP_UnitTestCase {
 	 * Test set_current_site_lang method.
 	 */
 	public function test_set_current_site_lang() {
-		// Test when not in REST API context.
-		$result = $this->main->set_current_site_lang();
-
-		// Should return a locale string.
-		$this->assertIsString( $result );
+		PLL()->curlang = false;
+		$this->assertFalse( $this->main->set_current_site_lang() );
 	}
 
 	/**
@@ -113,9 +106,7 @@ class Test_Main extends \WP_UnitTestCase {
 	 */
 	public function test_set_options_id_lang_returns_different_id_per_runtime_language() {
 		$original_id = 'theme-general-settings';
-		if ( ! Helpers::is_option_page( $original_id ) ) {
-			$this->markTestSkipped( 'ACF options page theme-general-settings is not registered.' );
-		}
+		$this->assertTrue( Helpers::is_option_page( $original_id ) );
 
 		$this->set_polylang_language( 'fr' );
 		$result_fr = $this->main->set_options_id_lang( $original_id, $original_id );
@@ -128,21 +119,6 @@ class Test_Main extends \WP_UnitTestCase {
 		$this->assertEquals( 'theme-general-settings_en_US', $result_en );
 
 		$this->assertNotEquals( $result_fr, $result_en, 'Option IDs must differ between FR and EN so values can differ per language.' );
-	}
-
-	/**
-	 * Test set_current_site_lang in REST API context.
-	 */
-	public function test_set_current_site_lang_rest_api() {
-		// Mock REST API context.
-		if ( ! defined( 'REST_API' ) ) {
-			define( 'REST_API', true );
-		}
-
-		$result = $this->main->set_current_site_lang();
-
-		// Should return the WordPress locale.
-		$this->assertEquals( get_locale(), $result );
 	}
 
 	/**
@@ -163,17 +139,9 @@ class Test_Main extends \WP_UnitTestCase {
 	 * Test get_default_reference method with localized post_id.
 	 */
 	public function test_get_default_reference_with_localized_post_id() {
-		$reference   = '';
-		$field_name  = 'test_field';
-		$post_id     = 'options_fr_FR';
-
-		$result = $this->main->get_default_reference( $reference, $field_name, $post_id );
-
-		// Result can be a string or null if no default reference exists.
-		$this->assertTrue(
-			is_string( $result ) || is_null( $result ),
-			'Result should be a string or null'
-		);
+		$this->set_polylang_language( 'fr' );
+		update_option( '_options_site_title', 'field_site_title' );
+		$this->assertSame( 'field_site_title', $this->main->get_default_reference( '', 'site_title', 'options_fr_FR' ) );
 	}
 
 	/**
@@ -205,6 +173,7 @@ class Test_Main extends \WP_UnitTestCase {
 	 * Test set_options_id_lang with already localized post_id.
 	 */
 	public function test_set_options_id_lang_with_already_localized() {
+		$this->set_polylang_language( 'fr' );
 		$future_post_id   = 'options_fr_FR';
 		$original_post_id = 'options_fr_FR';
 
@@ -218,71 +187,37 @@ class Test_Main extends \WP_UnitTestCase {
 	 * Test get_default_value in admin context.
 	 */
 	public function test_get_default_value_in_admin() {
-		// Set admin context.
-		set_current_screen( 'edit-post' );
-
-		$value   = 'test_value';
-		$post_id = 'options';
-		$field   = [
-			'type' => 'text',
-			'name' => 'test_field',
-		];
-
-		$result = $this->main->get_default_value( $value, $post_id, $field );
-
-		// Should return the same value in admin.
-		$this->assertEquals( $value, $result );
-
-		// Reset screen.
+		$this->set_polylang_language( 'en' );
+		update_option( 'options_site_title', 'Shared' );
+		$field = acf_get_field( 'field_site_title' );
+		set_current_screen( 'toplevel_page_theme-general-settings' );
+		$this->assertNull( $this->main->get_default_value( null, 'options_en_US', $field ) );
 		set_current_screen( 'front' );
+		$this->assertSame( 'Shared', $this->main->get_default_value( null, 'options_en_US', $field ) );
 	}
 
 	/**
 	 * Test get_default_value with non-empty value.
 	 */
 	public function test_get_default_value_with_non_empty_value() {
-		$value   = 'test_value';
-		$post_id = 'options';
-		$field   = [
-			'type' => 'text',
-			'name' => 'test_field',
-		];
-
-		// Make sure we're not in admin or AJAX context.
-		$result = $this->main->get_default_value( $value, $post_id, $field );
-
-		// Should return the non-empty value.
-		$this->assertEquals( $value, $result );
+		$this->set_polylang_language( 'en' );
+		update_option( 'options_site_title', 'Shared' );
+		update_option( 'options_en_US_site_title', 'English' );
+		$field = acf_get_field( 'field_site_title' );
+		$this->assertSame( 'English', $this->main->get_default_value( 'English', 'options_en_US', $field ) );
 	}
 
 	/**
 	 * Test get_default_value with filter to disable default.
 	 */
 	public function test_get_default_value_with_filter_disabled() {
-		// Add filter to disable default value.
-		add_filter(
-			'bea.aofp.get_default',
-			function ( $show_default, $original_post_id ) {
-				return false;
-			},
-			10,
-			2
-		);
-
-		$value   = '';
-		$post_id = 'options';
-		$field   = [
-			'type' => 'text',
-			'name' => 'test_field',
-		];
-
-		$result = $this->main->get_default_value( $value, $post_id, $field );
-
-		// Should return the empty value without trying to get default.
-		$this->assertEquals( $value, $result );
-
-		// Remove filter.
-		remove_all_filters( 'bea.aofp.get_default' );
+		$this->set_polylang_language( 'fr' );
+		update_option( 'options_site_title', 'Shared' );
+		$field = acf_get_field( 'field_site_title' );
+		add_filter( 'bea.aofp.get_default', '__return_false' );
+		$this->assertSame( '', $this->main->get_default_value( '', 'options_fr_FR', $field ) );
+		remove_filter( 'bea.aofp.get_default', '__return_false' );
+		$this->assertSame( 'Shared', $this->main->get_default_value( '', 'options_fr_FR', $field ) );
 	}
 
 	/**
@@ -307,20 +242,21 @@ class Test_Main extends \WP_UnitTestCase {
 	 */
 	public function test_maybe_load_untranslated_value_returns_value_when_post_id_not_localized() {
 		Main::switch_to_untranslated();
+		try {
+			$value   = 'original_value';
+			$post_id = 'theme-general-settings';
+			$field   = [
+				'type' => 'text',
+				'name' => 'site_title',
+				'key'  => 'field_site_title',
+			];
 
-		$value   = 'original_value';
-		$post_id = 'theme-general-settings';
-		$field   = [
-			'type' => 'text',
-			'name' => 'site_title',
-			'key'  => 'field_site_title',
-		];
+			$result = $this->main->maybe_load_untranslated_value( $value, $post_id, $field );
 
-		$result = $this->main->maybe_load_untranslated_value( $value, $post_id, $field );
-
-		$this->assertEquals( $value, $result );
-
-		Main::restore_current_lang();
+			$this->assertEquals( $value, $result );
+		} finally {
+			Main::restore_current_lang();
+		}
 	}
 
 	/**
@@ -328,20 +264,21 @@ class Test_Main extends \WP_UnitTestCase {
 	 */
 	public function test_maybe_load_untranslated_value_returns_value_when_not_option_key() {
 		Main::switch_to_untranslated();
+		try {
+			$value   = 'original_value';
+			$post_id = 'my_custom_thing_fr_FR';
+			$field   = [
+				'type' => 'text',
+				'name' => 'some_field',
+				'key'  => 'field_some_field',
+			];
 
-		$value   = 'original_value';
-		$post_id = 'my_custom_thing_fr_FR';
-		$field   = [
-			'type' => 'text',
-			'name' => 'some_field',
-			'key'  => 'field_some_field',
-		];
+			$result = $this->main->maybe_load_untranslated_value( $value, $post_id, $field );
 
-		$result = $this->main->maybe_load_untranslated_value( $value, $post_id, $field );
-
-		$this->assertEquals( $value, $result );
-
-		Main::restore_current_lang();
+			$this->assertEquals( $value, $result );
+		} finally {
+			Main::restore_current_lang();
+		}
 	}
 
 	/**
@@ -355,78 +292,64 @@ class Test_Main extends \WP_UnitTestCase {
 		update_option( '_theme-general-settings_site_title', 'field_site_title' );
 
 		Main::switch_to_untranslated();
+		try {
+			$field = acf_get_field( 'field_site_title' );
+			$result = $this->main->maybe_load_untranslated_value( '', 'theme-general-settings_fr_FR', $field );
 
-		$field = acf_get_field( 'field_site_title' );
-		$result = $this->main->maybe_load_untranslated_value( '', 'theme-general-settings_fr_FR', $field );
-
-		$this->assertEquals( 'Default Title', $result );
-
-		Main::restore_current_lang();
+			$this->assertEquals( 'Default Title', $result );
+		} finally {
+			Main::restore_current_lang();
+		}
 	}
 
 	/**
 	 * Test switch_to_untranslated causes set_options_id_lang to return unsuffixed post_id,
 	 * and restore_current_lang re-enables the suffix.
-	 *
-	 * Uses 'en' (non-default) because the default language ('fr') is intentionally
-	 * not suffixed by set_options_id_lang ($cl === $dl => no suffix).
 	 */
 	public function test_switch_to_untranslated_and_restore() {
 		$original_id = 'theme-general-settings';
-		if ( ! Helpers::is_option_page( $original_id ) ) {
-			$this->markTestSkipped( 'ACF options page theme-general-settings is not registered.' );
-		}
+		$this->assertTrue( Helpers::is_option_page( $original_id ) );
 
 		$this->set_polylang_language( 'en' );
 
 		Main::switch_to_untranslated();
-		$result_during = $this->main->set_options_id_lang( $original_id, $original_id );
-		$this->assertEquals( $original_id, $result_during, 'In untranslated context, post_id should not be suffixed.' );
-
-		Main::restore_current_lang();
+		try {
+			$result_during = $this->main->set_options_id_lang( $original_id, $original_id );
+			$this->assertEquals( $original_id, $result_during, 'In untranslated context, post_id should not be suffixed.' );
+		} finally {
+			Main::restore_current_lang();
+		}
 		$result_after = $this->main->set_options_id_lang( $original_id, $original_id );
 		$this->assertStringContainsString( '_en_US', $result_after, 'After restore, post_id should be suffixed again.' );
 	}
 
 	/**
 	 * Test that nested switch_to_untranslated calls require matching restore_current_lang calls.
-	 *
-	 * Uses 'en' (non-default) because the default language ('fr') is intentionally
-	 * not suffixed by set_options_id_lang ($cl === $dl => no suffix).
 	 */
 	public function test_switch_to_untranslated_nesting() {
 		$original_id = 'theme-general-settings';
-		if ( ! Helpers::is_option_page( $original_id ) ) {
-			$this->markTestSkipped( 'ACF options page theme-general-settings is not registered.' );
-		}
+		$this->assertTrue( Helpers::is_option_page( $original_id ) );
 
 		$this->set_polylang_language( 'en' );
 
 		Main::switch_to_untranslated();
-		Main::switch_to_untranslated();
-
-		// After one restore, context should still be untranslated.
-		Main::restore_current_lang();
-		$result = $this->main->set_options_id_lang( $original_id, $original_id );
-		$this->assertEquals( $original_id, $result, 'After one restore with two switches, context should still be untranslated.' );
-
-		// After second restore, suffix should be back.
-		Main::restore_current_lang();
+		try {
+			Main::switch_to_untranslated();
+			Main::restore_current_lang();
+			$this->assertSame( $original_id, $this->main->set_options_id_lang( $original_id, $original_id ) );
+		} finally {
+			Main::restore_current_lang();
+		}
 		$result = $this->main->set_options_id_lang( $original_id, $original_id );
 		$this->assertStringContainsString( '_en_US', $result, 'After all restores, post_id should be suffixed again.' );
 	}
 
 	/**
 	 * Test that restore_current_lang without prior switch is a safe no-op.
-	 *
-	 * Uses 'en' (non-default) because the default language ('fr') is intentionally
-	 * not suffixed by set_options_id_lang ($cl === $dl => no suffix).
 	 */
 	public function test_restore_current_lang_without_switch_is_noop() {
 		$original_id = 'theme-general-settings';
-		if ( ! Helpers::is_option_page( $original_id ) ) {
-			$this->markTestSkipped( 'ACF options page theme-general-settings is not registered.' );
-		}
+		$this->assertTrue( Helpers::is_option_page( $original_id ) );
 
 		$this->set_polylang_language( 'en' );
 
@@ -442,22 +365,10 @@ class Test_Main extends \WP_UnitTestCase {
 	public function test_get_default_value_falls_back_to_default_when_empty() {
 		$this->set_polylang_language( 'fr' );
 
-		// Write a default (unsuffixed) value.
 		update_option( 'options_site_title', 'Default Title' );
-		update_option( '_options_site_title', 'field_site_title' );
-
-		// Ensure front context (not admin).
-		set_current_screen( 'front' );
-
-		$field = [
-			'type' => 'text',
-			'name' => 'site_title',
-			'key'  => 'field_site_title',
-		];
-
-		$result = $this->main->get_default_value( '', 'options', $field );
-
-		$this->assertEquals( 'Default Title', $result );
+		update_option( 'options_fr_FR_site_title', '' );
+		$field = acf_get_field( 'field_site_title' );
+		$this->assertSame( 'Default Title', $this->main->get_default_value( '', 'options_fr_FR', $field ) );
 	}
 
 	/**
@@ -537,100 +448,46 @@ class Test_Main extends \WP_UnitTestCase {
 
 		$result = $this->main->get_default_value( 'Computed subtitle', $post_id, $field );
 
-		remove_all_filters( 'bea.aofp.get_default_enable' );
+		remove_filter( 'bea.aofp.get_default_enable', '__return_true' );
 
 		$this->assertSame( 'Computed subtitle', $result );
 	}
 
-	/**
-	 * Test get_default_value with an array of empty strings triggers fallback.
-	 */
-	public function test_get_default_value_with_empty_array() {
-		set_current_screen( 'front' );
-
-		$field = [
-			'type' => 'gallery',
-			'name' => 'gallery',
-			'key'  => 'field_gallery',
-		];
-
-		$result = $this->main->get_default_value( [ '', '' ], 'options', $field );
-
-		// Array of empty strings is considered empty, so fallback is attempted.
-		// Result depends on whether a default exists; it should not be the original array.
-		$this->assertNotEquals( [ '', '' ], $result );
-	}
-
-	/**
-	 * Test get_default_value with null value triggers fallback.
-	 */
-	public function test_get_default_value_with_null_value() {
-		set_current_screen( 'front' );
-
-		$field = [
-			'type' => 'text',
-			'name' => 'site_title',
-			'key'  => 'field_site_title',
-		];
-
-		$result = $this->main->get_default_value( null, 'options', $field );
-
-		// Null triggers the fallback path (is_null check).
-		$this->assertTrue( is_null( $result ) || is_string( $result ), 'Null value should go through fallback path.' );
-	}
-
-	/**
-	 * Test get_default_value with repeater type and empty string value triggers fallback.
-	 *
-	 * For repeater fields, the empty-string check in the elseif is skipped (since type === 'repeater'),
-	 * so the fallback to default values is always attempted.
-	 */
-	public function test_get_default_value_with_repeater_type() {
-		set_current_screen( 'front' );
-
-		$field = [
-			'type' => 'repeater',
-			'name' => 'links',
-			'key'  => 'field_links_repeater',
-		];
-
-		// For repeater type, '' falls through to the fallback path.
-		// Since no default data exists, the fallback also returns a falsy value.
-		$result = $this->main->get_default_value( '', 'options', $field );
-
-		// Verify the method completes without error. The result is falsy because no default data is stored.
-		$this->assertEmpty( $result, 'Repeater fallback without stored data should return empty/falsy.' );
-	}
-
-	/**
-	 * Test get_default_value with bea.aofp.get_default_enable filter to force enable in admin.
-	 */
-	public function test_get_default_value_with_bea_aofp_get_default_enable_filter() {
-		set_current_screen( 'edit-post' );
-
-		add_filter( 'bea.aofp.get_default_enable', '__return_true' );
-
-		// Store value AND field reference in the DB the way ACF does for options pages.
-		update_option( 'options_site_title', 'Forced Default' );
-		update_option( '_options_site_title', 'field_site_title' );
-
-		$field = acf_get_field( 'field_site_title' );
-		if ( ! $field ) {
-			$field = [
-				'type' => 'text',
-				'name' => 'site_title',
-				'key'  => 'field_site_title',
-			];
+	public function test_empty_gallery_uses_ordered_shared_ids() {
+		$this->set_polylang_language( 'fr' );
+		update_option( 'options_gallery', [ 15, 12 ] );
+		$field = acf_get_field( 'field_gallery' );
+		foreach ( [ [], [ '', '' ] ] as $empty ) {
+			update_option( 'options_fr_FR_gallery', $empty );
+			$this->assertSame( [ 15, 12 ], $this->main->get_default_value( $empty, 'options_fr_FR', $field ) );
 		}
+	}
 
-		// Flush ACF's internal value store so it reads fresh from DB.
-		acf_get_store( 'values' )->reset();
+	public function test_null_uses_shared_value() {
+		$this->set_polylang_language( 'en' );
+		update_option( 'options_site_title', 'Common title' );
+		$field = acf_get_field( 'field_site_title' );
+		$this->assertSame( 'Common title', $this->main->get_default_value( null, 'options_en_US', $field ) );
+	}
 
-		$result = $this->main->get_default_value( '', 'options', $field );
+	public function test_empty_repeater_uses_the_shared_rows() {
+		$this->set_polylang_language( 'fr' );
+		update_option( 'options_links', 2 );
+		update_option( 'options_links_0_label', 'First' );
+		update_option( 'options_links_1_label', 'Second' );
+		update_option( 'options_fr_FR_links', '' );
+		$field = acf_get_field( 'field_links_repeater' );
+		$rows  = $this->main->get_default_value( '', 'options_fr_FR', $field );
+		$this->assertCount( 2, $rows );
+		$this->assertSame( [ 'First', 'Second' ], array_column( $rows, 'field_link_label' ) );
+	}
 
-		$this->assertEquals( 'Forced Default', $result );
-
-		remove_all_filters( 'bea.aofp.get_default_enable' );
-		set_current_screen( 'front' );
+	public function test_default_enable_filter_can_force_retrieval_in_admin() {
+		$this->set_polylang_language( 'en' );
+		set_current_screen( 'edit-post' );
+		add_filter( 'bea.aofp.get_default_enable', '__return_true' );
+		update_option( 'options_site_title', 'Forced Default' );
+		$field = acf_get_field( 'field_site_title' );
+		$this->assertSame( 'Forced Default', $this->main->get_default_value( '', 'options_en_US', $field ) );
 	}
 }
