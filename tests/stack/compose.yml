@@ -1,0 +1,35 @@
+name: aofp-tests
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: aofp
+      MARIADB_USER: tester
+      MARIADB_PASSWORD: disposable
+      MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  site:
+    image: wordpress:php${PHP_VERSION:-8.6}-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8891:80"
+    environment:
+      PHP_SERIES: ${PHP_VERSION:-8.6}
+      CORE_VERSION: ${WP_VERSION:-7.2}
+      WP_TESTS_DIR: /deps/wp-phpunit-${WP_TEST_VERSION:-7.2.0}
+      WP_PHPUNIT__TESTS_CONFIG: /plugin/tests/stack/wp-tests-config.php
+      WP_TESTS_PHPUNIT_POLYFILLS_PATH: /deps/PHPUnit-Polyfills-2.0.5
+    volumes:
+      - ../../:/plugin:ro
+      - ../_output/cache:/deps:ro
+    tmpfs:
+      - /var/www/html
+    entrypoint: ["bash", "/plugin/tests/stack/install.sh"]

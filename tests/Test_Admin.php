@@ -63,7 +63,6 @@ class Test_Admin extends \WP_UnitTestCase {
 		// Reset screen and globals.
 		set_current_screen( 'front' );
 		unset( $_GET['page'] );
-		unset( $_SERVER['REQUEST_URI'] );
 	}
 
 	/**
