@@ -5,6 +5,9 @@
 .gitattributes
 .github
 
+# WordPress.org uploads these assets separately from the plugin.
+.wordpress-org/
+
 # Documentation
 CHANGELOG.md
 LICENSE.md
@@ -27,8 +30,15 @@ phpcs.xml
 grumphp.yml
 .phpcs.xml.dist
 
-# Tests
+# PHPUnit, Playwright, Docker, fixtures, benchmarks and their cached dependencies
 tests/
+playwright.config.*
+playwright-report/
+blob-report/
+test-results/
+.playwright/
+.playwright-cli/
+*.zip
 phpunit.xml
 phpunit.xml.dist
 .phpunit.result.cache

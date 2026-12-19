@@ -30,9 +30,8 @@ class Graphql {
 		// Use the enum type from wp-graphql-polylang if available, otherwise fall back to String
 		$language_type = $this->get_language_arg_type();
 
-		$field_groups = acf_get_field_groups();
-
-			$options_pages = $this->get_options_pages_map();
+		$field_groups  = acf_get_field_groups();
+		$options_pages = $this->get_options_pages_map();
 
 		foreach ( $field_groups as $group ) {
 			$post_id = $this->get_options_page_post_id( $group, $options_pages );
@@ -149,8 +148,8 @@ class Graphql {
 
 		if ( is_array( $pages ) ) {
 			foreach ( $pages as $page ) {
-				$slug            = $page['menu_slug'] ?? '';
-				$map[ $slug ]    = $page['post_id'] ?? 'options';
+				$slug         = $page['menu_slug'] ?? '';
+				$map[ $slug ] = $page['post_id'] ?? 'options';
 			}
 		}
 

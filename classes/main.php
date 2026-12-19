@@ -16,6 +16,13 @@ class Main {
 	private static $untranslated_context_stack = [];
 
 	protected function init() {
+		// Prime only the WordPress option cache. ACF still resolves and formats every field.
+		if ( function_exists( 'wp_prime_option_caches' ) ) {
+			$cache = new Option_Cache();
+			add_filter( 'acf/pre_load_value', [ $cache, 'prime_group' ], 10, 3 );
+			add_filter( 'acf/load_value/type=repeater', [ $cache, 'prime_rows' ], 5, 3 );
+		}
+
 		// Set the setting's lang
 		add_filter( 'acf/validate_post_id', [ $this, 'set_options_id_lang' ], 10, 2 );
 

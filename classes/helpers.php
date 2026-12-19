@@ -70,7 +70,9 @@ class Helpers {
 			if ( ! is_string( $processed_post_id ) && ! is_array( $processed_post_id ) ) {
 				return 0;
 			}
-			return str_replace( sprintf( '_%s', \pll_current_language( self::get_lang_attribute() ) ), '', $processed_post_id );
+			$language = \pll_current_language( self::get_lang_attribute() );
+			// In the all-languages context there is no suffix. Keep internal underscores.
+			return $language ? str_replace( '_' . $language, '', $processed_post_id ) : $processed_post_id;
 		}
 
 		return $processed_post_id;
@@ -89,17 +91,17 @@ class Helpers {
 	 */
 	public static function is_option_page( $post_id ) {
 		$post_id = self::original_option_id( $post_id );
+		// Explicit exclusions take precedence over the generic 'option' match.
+		if ( in_array( $post_id, apply_filters( 'bea.aofp.excluded_post_ids', [] ), true ) ) {
+			return false;
+		}
+
 		if ( false !== strpos( $post_id, 'option' ) ) {
 			return true;
 		}
 
 		$options_pages = self::get_option_page_ids();
 		if ( empty( $options_pages ) ) {
-			return false;
-		}
-
-		// Return false if the option page ID is in the list of excluded ID's
-		if ( in_array( $post_id, apply_filters( 'bea.aofp.excluded_post_ids', [] ), true ) ) {
 			return false;
 		}
 
