@@ -9,6 +9,7 @@
 .wordpress-org/
 
 # Documentation
+openspec/
 CHANGELOG.md
 LICENSE.md
 README.md
