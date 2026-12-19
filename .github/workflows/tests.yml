@@ -61,8 +61,32 @@ jobs:
         run: |
           npx wp-env run tests-cli --env-cwd=wp-content/plugins/acf-options-for-polylang \
             ./vendor/bin/phpunit -- --testsuite unit --coverage-clover=coverage.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unit-coverage
+          path: coverage.xml
+          if-no-files-found: error
+          retention-days: 5
+
+  codecov:
+    needs: coverage
+    runs-on: ubuntu-latest
+    # Keep token issuance separate from the job running plugin and dependency code.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: unit-coverage
       - uses: codecov/codecov-action@v5
         with:
+          # Fork PRs use Codecov's tokenless upload for public repositories.
+          use_oidc: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          disable_search: true
           files: ./coverage.xml
           flags: unittests
           fail_ci_if_error: false
