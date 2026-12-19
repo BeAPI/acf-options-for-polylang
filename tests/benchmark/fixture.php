@@ -44,7 +44,13 @@ add_action(
 					'autoload'   => false,
 				]
 			);
-			$rules[] = [ [ 'param' => 'options_page', 'operator' => '==', 'value' => $slug ] ];
+			$rules[] = [
+				[
+					'param'    => 'options_page',
+					'operator' => '==',
+					'value'    => $slug,
+				],
+			];
 		}
 
 		$fields = [];
@@ -105,7 +111,7 @@ add_action(
 		// Different storage paths must still return equivalent, nonempty content.
 		foreach ( $values as $index => $value ) {
 			if ( field_value( $offset + $index % $count ) !== $value ) {
-				throw new \RuntimeException( "Incorrect field $index on $page" );
+				throw new \RuntimeException( esc_html( "Incorrect field $index on $page" ) );
 			}
 		}
 		$related = [];

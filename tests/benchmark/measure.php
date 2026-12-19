@@ -24,12 +24,12 @@ function request( $case, $mode, $page ) {
 	$html    = file_get_contents( 'http://127.0.0.1/?lang=en', false, $context );
 	$elapsed = ( hrtime( true ) - $start ) / 1e6;
 	if ( ! preg_match( '/<!--aofp (.+?) -->/', (string) $html, $matches ) ) {
-		throw new \RuntimeException( "No measurement for $case/$mode. Check the site container log." );
+		throw new \RuntimeException( 'No measurement received. Check the site container log.' );
 	}
 	$data = json_decode( $matches[1], true, 512, JSON_THROW_ON_ERROR );
 	$id   = 'on' === $mode ? "bench-{$page}_en_US" : "bench-$page";
 	if ( ( 'on' === $mode ) !== $data['enabled'] || 'en' !== $data['language'] || $id !== $data['page'] ) {
-		throw new \RuntimeException( "Unexpected configuration: $matches[1]" );
+		throw new \RuntimeException( 'Unexpected plugin state, language or options page ID.' );
 	}
 	$data['http_ms'] = $elapsed;
 	return $data;
@@ -46,12 +46,12 @@ $cases = [ 'control', 'post', 'translated', 'missing', 'mixed', 'repeat' ];
 $rows  = [];
 for ( $i = -5; $i < $iterations; ++$i ) {
 	foreach ( $cases as $case ) {
-		$page = 1 + ( abs( $i ) * 37 ) % 100;
-		foreach ( $i % 2 ? [ 'on', 'off' ] : [ 'off', 'on' ] as $mode ) {
-			$pair[ $mode ] = request( $case, $mode, $page );
+		$page_number = 1 + ( abs( $i ) * 37 ) % 100;
+		foreach ( $i % 2 ? [ 'on', 'off' ] : [ 'off', 'on' ] as $variant ) {
+			$pair[ $variant ] = request( $case, $variant, $page_number );
 		}
 		if ( $pair['on']['related'] !== $pair['off']['related'] ) {
-			throw new \RuntimeException( "Mismatched relationship IDs on $page" );
+			throw new \RuntimeException( 'Relationship IDs differ between the two requests.' );
 		}
 		if ( $i >= 0 ) {
 			$rows[ $case ][] = $pair;
@@ -60,12 +60,19 @@ for ( $i = -5; $i < $iterations; ++$i ) {
 }
 
 foreach ( $rows as $case => $pairs ) {
-	$summary = [ 'case' => $case, 'pairs' => $iterations ];
+	$summary = [
+		'case'  => $case,
+		'pairs' => $iterations,
+	];
 	foreach ( [ 'http_ms', 'fields_ms', 'queries' ] as $metric ) {
 		$on    = array_column( array_column( $pairs, 'on' ), $metric );
 		$off   = array_column( array_column( $pairs, 'off' ), $metric );
 		$delta = array_map( static fn( $a, $b ) => $a - $b, $on, $off );
-		foreach ( [ 'off' => $off, 'on' => $on, 'delta' => $delta ] as $key => $samples ) {
+		foreach ( [
+			'off'   => $off,
+			'on'    => $on,
+			'delta' => $delta,
+		] as $key => $samples ) {
 			$summary[ $metric ][ $key ] = [
 				'p50' => percentile( $samples, 0.50 ),
 				'p95' => percentile( $samples, 0.95 ),

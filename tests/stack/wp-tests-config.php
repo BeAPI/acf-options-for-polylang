@@ -12,4 +12,4 @@ define( 'WP_TESTS_EMAIL', 'admin@example.org' );
 define( 'WP_TESTS_TITLE', 'AOFP tests' );
 define( 'WP_PHP_BINARY', PHP_BINARY );
 define( 'WP_HTTP_BLOCK_EXTERNAL', true );
-$table_prefix = 'wptests_';
+$table_prefix = 'wptests_'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Required by the WordPress test bootstrap to isolate its tables.

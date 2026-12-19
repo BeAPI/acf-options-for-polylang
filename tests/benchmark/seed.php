@@ -15,12 +15,12 @@ if ( 'aofp' !== DB_NAME || 'local' !== wp_get_environment_type() || ! defined( '
 }
 
 global $wpdb, $wp_version;
-$post_count = (int) $argv[2];
-$posts      = get_option( 'aofp_bench_ids', [] );
+$post_count    = (int) $argv[2];
+$benchmark_ids = get_option( 'aofp_bench_ids', [] );
 wp_defer_term_counting( true );
 $wpdb->query( 'START TRANSACTION' );
-for ( $i = count( $posts ); $i < $post_count; ++$i ) {
-	$id = wp_insert_post(
+for ( $i = count( $benchmark_ids ); $i < $post_count; ++$i ) {
+	$article_id = wp_insert_post(
 		[
 			'post_title'  => "Article $i",
 			'post_status' => 'publish',
@@ -28,38 +28,38 @@ for ( $i = count( $posts ); $i < $post_count; ++$i ) {
 		],
 		true
 	);
-	if ( is_wp_error( $id ) ) {
-		throw new \RuntimeException( $id->get_error_message() );
+	if ( is_wp_error( $article_id ) ) {
+		throw new \RuntimeException( esc_html( $article_id->get_error_message() ) );
 	}
-	pll_set_post_language( $id, 'en' );
-	$posts[] = $id;
+	pll_set_post_language( $article_id, 'en' );
+	$benchmark_ids[] = $article_id;
 	for ( $j = 0; $j < META; ++$j ) {
-		update_field( "field_bench_$j", field_value( $j ), $id );
+		update_field( "field_bench_$j", field_value( $j ), $article_id );
 	}
 }
 wp_defer_term_counting( false );
-update_option( 'aofp_bench_ids', $posts, false );
-update_option( 'aofp_bench_post', $posts[0] );
+update_option( 'aofp_bench_ids', $benchmark_ids, false );
+update_option( 'aofp_bench_post', $benchmark_ids[0] );
 
 $links = [];
 for ( $i = 0; $i < ROWS; ++$i ) {
 	$links[] = [
 		'field_link_label'        => "Link $i",
 		'field_link_url'          => "https://example.org/article/$i",
-		'field_link_related_post' => [ $posts[ $i ] ],
+		'field_link_related_post' => [ $benchmark_ids[ $i ] ],
 	];
 }
 
-for ( $page = 1 + (int) get_option( 'aofp_bench_pages', 0 ); $page <= AOFP_SEED; ++$page ) {
+for ( $page_number = 1 + (int) get_option( 'aofp_bench_pages', 0 ); $page_number <= AOFP_SEED; ++$page_number ) {
 	foreach ( [ '', 'fr', 'en' ] as $slug ) {
 		PLL()->curlang = $slug ? PLL()->model->get_language( $slug ) : false;
 		acf_get_store( 'values' )->reset();
 		// Half the English fields are deliberately absent, including their references.
 		$limit = 'en' === $slug ? FIELDS / 2 : FIELDS;
 		for ( $i = 0; $i < $limit; ++$i ) {
-			update_field( "field_bench_$i", field_value( $i ), "bench-$page" );
+			update_field( "field_bench_$i", field_value( $i ), "bench-$page_number" );
 		}
-		update_field( 'field_links_repeater', $links, "bench-$page" );
+		update_field( 'field_links_repeater', $links, "bench-$page_number" );
 	}
 }
 update_option( 'aofp_bench_pages', AOFP_SEED );
@@ -68,7 +68,7 @@ $wpdb->query( 'COMMIT' );
 $options = (int) $wpdb->get_var( "SELECT COUNT(*) FROM $wpdb->options WHERE option_name REGEXP '^_?bench-[0-9]+_'" );
 $meta    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM $wpdb->postmeta WHERE meta_key REGEXP '^_?bench_[0-9]+$'" );
 if ( AOFP_SEED * ( FIELDS * 5 + 6 * ( 1 + 3 * ROWS ) ) !== $options || $post_count * META * 2 !== $meta ) {
-	throw new \RuntimeException( "Incomplete or larger dataset ($options options, $meta meta). Run npm run test:up first." );
+	throw new \RuntimeException( esc_html( "Incomplete or larger dataset ($options options, $meta meta). Run npm run test:up first." ) );
 }
 echo wp_json_encode(
 	[

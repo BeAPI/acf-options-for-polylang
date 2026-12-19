@@ -31,7 +31,10 @@ class OptionsTest extends \WP_UnitTestCase {
 
 	public function test_writes_are_isolated_across_languages_and_pages() {
 		foreach ( [ self::PAGE, 'options' ] as $page ) {
-			foreach ( [ 'fr' => 'fr_FR', 'en' => 'en_US' ] as $slug => $locale ) {
+			foreach ( [
+				'fr' => 'fr_FR',
+				'en' => 'en_US',
+			] as $slug => $locale ) {
 				$this->language( $slug );
 				update_field( 'field_site_title', "$page-$slug", $page );
 				$this->assertSame( "$page-$slug", get_option( "{$page}_{$locale}_site_title" ) );
@@ -77,7 +80,10 @@ class OptionsTest extends \WP_UnitTestCase {
 		$this->language( false );
 		update_field( 'field_site_title', 'Shared', self::PAGE );
 		$this->language( 'fr' );
-		foreach ( [ '' => 'Shared', '0' => '0' ] as $text => $expected ) {
+		foreach ( [
+			''  => 'Shared',
+			'0' => '0',
+		] as $text => $expected ) {
 			update_field( 'field_site_title', (string) $text, self::PAGE );
 			acf_get_store( 'values' )->reset();
 			$this->assertSame( $expected, get_field( 'site_title', self::PAGE ) );

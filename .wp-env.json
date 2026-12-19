@@ -1,9 +1,9 @@
 {
 	"core": "WordPress/WordPress",
 	"plugins": [
-		".",
 		"https://github.com/pronamic/advanced-custom-fields-pro/archive/refs/heads/main.zip",
-		"https://downloads.wordpress.org/plugin/polylang.zip"
+		"https://downloads.wordpress.org/plugin/polylang.zip",
+		"."
 	],
 	"phpVersion": "8.3",
 	"env": {
