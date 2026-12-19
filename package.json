@@ -7,15 +7,14 @@
 		"wp-env:start": "wp-env start",
 		"wp-env:stop": "wp-env stop",
 		"wp-env:clean": "wp-env clean",
-		"test:unit": "wp-env run tests-cli --env-cwd=wp-content/plugins/acf-options-for-polylang ./vendor/bin/phpunit -- --testsuite unit",
-		"test:unit:watch": "wp-env run tests-cli --env-cwd=wp-content/plugins/acf-options-for-polylang ./vendor/bin/phpunit -- --testsuite unit --testdox",
+		"test:unit": "wp-env run tests-cli --env-cwd=wp-content/plugins/acf-options-for-polylang ./vendor/bin/phpunit -- --fail-on-skipped --testsuite unit",
+		"test:unit:watch": "wp-env run tests-cli --env-cwd=wp-content/plugins/acf-options-for-polylang ./vendor/bin/phpunit -- --fail-on-skipped --testsuite unit --testdox",
 		"test:setup": "npm install && composer install",
-		"test:up": "bash tests/stack/run.sh up",
-		"test:down": "bash tests/stack/run.sh down",
-		"test:unit:stack": "bash tests/stack/run.sh unit",
-		"test:functional": "bash tests/stack/run.sh functional",
+		"test:up": "wp-env start --update",
+		"test:down": "wp-env stop",
+		"test:functional": "wp-env run tests-cli --env-cwd=wp-content/plugins/acf-options-for-polylang ./vendor/bin/phpunit -- --fail-on-skipped --testsuite functional",
 		"test:e2e": "playwright test -c tests/e2e/playwright.config.js",
-		"benchmark": "bash tests/stack/run.sh benchmark"
+		"benchmark": "wp-env run tests-wordpress --env-cwd=wp-content/plugins/acf-options-for-polylang bash tests/benchmark/run.sh"
 	},
 	"devDependencies": {
 		"@playwright/test": "1.66.1",

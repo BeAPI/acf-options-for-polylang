@@ -37,16 +37,13 @@ require_once $_tests_dir . '/includes/functions.php';
  * Manually load the plugin being tested.
  */
 function _manually_load_plugin() {
-	// Load ACF plugin (try Pro first from GitHub zip, then other locations).
-	if ( file_exists( WP_PLUGIN_DIR . '/main/acf.php' ) ) {
-		// ACF Pro from GitHub archive (advanced-custom-fields-pro-main extracts to "main").
-		require_once WP_PLUGIN_DIR . '/main/acf.php';
+	// wp-env names ZIP installations after the archive (the pinned ACF commit).
+	$acf = glob( WP_PLUGIN_DIR . '/*/acf.php' );
+	if ( 1 !== count( $acf ) ) {
+		throw new RuntimeException( 'Expected one ACF installation.' );
 	}
-
-	// Load Polylang plugin.
-	if ( file_exists( WP_PLUGIN_DIR . '/polylang/polylang.php' ) ) {
-		require_once WP_PLUGIN_DIR . '/polylang/polylang.php';
-	}
+	require_once $acf[0];
+	require_once WP_PLUGIN_DIR . '/polylang/polylang.php';
 
 	// Load our plugin.
 	require dirname( __DIR__ ) . '/bea-acf-options-for-polylang.php';

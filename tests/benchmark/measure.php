@@ -1,7 +1,7 @@
 <?php
 namespace AOFP\Benchmark;
 
-if ( 'cli' !== PHP_SAPI || ! is_file( '/tmp/installed' ) ) {
+if ( 'cli' !== PHP_SAPI || 'tests-wordpress' !== getenv( 'WORDPRESS_DB_NAME' ) ) {
 	exit( 1 );
 }
 
@@ -10,7 +10,7 @@ function request( $case, $mode, $page ) {
 		[
 			'http' => [
 				'header'          => [
-					'Host: 127.0.0.1:8891',
+					'Host: localhost:8889',
 					"X-AOFP-Case: $case",
 					"X-AOFP-Mode: $mode",
 					"X-AOFP-Page: $page",
@@ -81,6 +81,6 @@ foreach ( $rows as $case => $pairs ) {
 	}
 	echo json_encode( $summary, JSON_THROW_ON_ERROR ) . PHP_EOL;
 }
-if ( false === file_put_contents( '/tmp/aofp-results.json', json_encode( $rows, JSON_THROW_ON_ERROR ) ) ) {
+if ( false === file_put_contents( __DIR__ . '/../_output/samples.json.part', json_encode( $rows, JSON_THROW_ON_ERROR ) ) ) {
 	throw new \RuntimeException( 'Could not save benchmark samples.' );
 }

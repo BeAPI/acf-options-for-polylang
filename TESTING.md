@@ -2,36 +2,33 @@
 
 ## Reproduce the integration matrix
 
-Use Docker Compose v2, Bash, curl, shasum, unzip, Node.js 22.19+ and npm. The
-Compose stack supplies PHP, PHPUnit, WP-CLI and MariaDB. No local PHP or
-production database is needed.
+Install Docker with Compose v2, Node.js 22.19+, npm, PHP and Composer.
+The wp-env Docker runtime supplies WordPress, WP-CLI and MariaDB. Composer
+installs the project PHPUnit binary and polyfills.
 
 ```bash
-npm install
+npm run test:setup
 npx playwright install chromium
-PHP_VERSION=8.6 WP_VERSION=7.2 npm run test:up
-npm run test:unit:stack
+export WP_ENV_PHP_VERSION=8.6 WP_ENV_CORE=WordPress/WordPress#7.2
+npm run test:up
+npm run test:unit
 npm run test:functional
 npm run test:e2e
 npm run benchmark -- 60
 npm run test:down
 ```
 
-- The defaults are PHP 8.6 and WordPress 7.2. Change either variable on
-  `test:up` to select a different supported image or release. The script checks
-  the actual PHP series and core version before starting the tests.
-- `test:up` recreates **only the disposable Compose project** `aofp-tests`.
-  It copies plugin code and the demo fixture at startup. Run it again after
-  changing those files. Databases and uploads are in memory. Stopping the
-  project discards them. Do not point the suite at a real site.
-- The browser site listens on `127.0.0.1:8891` with local credentials
-  `admin` / `password`. Use `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e`
-  to select an installed Chromium. Playwright retains traces and screenshots
-  on failure in `tests/_output/playwright/`.
-- Dependencies are downloaded into the ignored `tests/_output/cache/`.
-  The suite uses ACF Pro 6.8.13.1 from the same upstream mirror as wp-env,
-  pinned to a commit, Polylang 3.9.3, WPGraphQL 2.32.0, PHPUnit 9.6.39
-  and the WP PHPUnit library matching the selected core.
+- The defaults match the example. For another combination, export the two
+  variables in the same shell before starting. CI verifies the versions and
+  both languages in each job. Keep the variables set through shutdown.
+- wp-env keeps data across restarts. On a running environment, use
+  `npx wp-env clean tests` followed by `npm run wp-env:start` to erase the
+  test database and reactivate the plugin. This discards test site data.
+- Playwright uses the tests site at `http://localhost:8889` (admin/password).
+  Set `CHROMIUM_PATH` to use an installed Chromium. Failure traces and
+  screenshots go to `tests/_output/playwright/`.
+- The plugin directory is mounted live. ACF Pro 6.8.13.1 is pinned to a
+  mirror commit, alongside Polylang 3.9.3 and WPGraphQL 2.32.0.
 - PHPUnit uses separate `wptests_` tables. The functional tests exercise
   public ACF reads, writes, deletes, raw values and references, language
   changes, slug suffixes, excluded pages, empty vs. zero/false, admin vs.
@@ -41,7 +38,7 @@ npm run test:down
 - Six Playwright scenarios use `@wordpress/e2e-test-utils-playwright` for
   login and admin navigation. They run serially because Polylang stores the
   language on the shared user account. The browser checks the toolbar, saves,
-  public fallback, strict reads and repeater rows. The Docker site loads the optional
+  public fallback, strict reads and repeater rows. The wp-env tests site loads the optional
   [WPGraphQL example](tests/mu-plugins/public-options.php) as a separate MU plugin.
   Three scenarios use an anonymous client to check that the automatic
   `themeSettings` field is absent, verify that `viewer` and unknown languages return null,
@@ -50,7 +47,7 @@ npm run test:down
 
 ## Check the WordPress.org package
 
-Run `bash tests/stack/check-dist.sh` on Linux with rsync, Git and unzip.
+Run `bash tests/check-dist.sh` on Linux with rsync, Git and unzip.
 The script checks the files selected by the deployment action's `.distignore`
 and the ZIP produced by `git archive HEAD` against the plugin's runtime files,
 translations, license and readme. Commit changes to `.gitattributes` before
@@ -68,7 +65,7 @@ page contains 48 text or textarea fields plus a repeater of ten links with a
 label, URL and post relationship. All shared and French values are present.
 English has the repeater and half of the scalar values. The seeder checks for
 42,600 option rows and 60,000 post metadata rows including ACF references.
-Repeated runs reuse the data. Use `test:up` to start over.
+Repeated runs reuse the data. Reset the test database as described above to start over.
 
 Each pair loads the same English homepage twice through Apache on loopback.
 Only the target plugin is removed from the active list for the baseline request.
@@ -94,29 +91,9 @@ can be different. `tests/_output/samples.json` contains individual measurements.
 The test uses sequential requests, a warm database and no persistent object
 cache. It does not estimate concurrent capacity or production response times.
 
-## Existing wp-env unit tests
-
-### Quick Start
-
-```bash
-# Complete setup and run tests
-npm install && composer install
-npm run wp-env:start
-npm run test:unit
-```
-
-### Prerequisites
-
-You need to have the following installed on your system:
-
-- **PHP** 7.4 to 8.4 (8.3 recommended for local development)
-- **Composer** - [getcomposer.org](https://getcomposer.org/)
-- **Node.js** 22.19+ and **npm** 8+
-- **Docker Desktop**
-
 ## Test Coverage Summary
 
-The test suite includes **64 test methods** and **95 assertions** with **0 skips**, covering all main classes. Polylang is fully initialized during tests (via `PLL_ADMIN` constant in bootstrap) so all tests run with real Polylang API functions available. Tests run in the context of the ACF options page `theme-general-settings`.
+The unit suite includes **64 test methods** and **95 assertions** with **0 skips**, covering all main classes. Polylang is fully initialized during tests (via `PLL_ADMIN` constant in bootstrap) so all tests run with real Polylang API functions available. Tests run in the context of the ACF options page `theme-general-settings`.
 
 **Runtime language switch:** Two tests explicitly cover a change of language at runtime so that option values can differ per language (e.g. FR vs EN): `test_set_current_site_lang_changes_with_runtime_language_switch` and `test_set_options_id_lang_returns_different_id_per_runtime_language`.
 
@@ -189,58 +166,7 @@ The test suite includes **64 test methods** and **95 assertions** with **0 skips
 | | `test_display_error_adds_admin_init_action` | `display_error()` hooks | `admin_init` action is registered (for deactivation flow). |
 | | `test_acf_version_meets_minimum_requirement` | ACF version check | ACF version constant is defined and meets minimum requirement. |
 
-## Setup and Running Tests
-
-This plugin uses Docker with `@wordpress/env` to create an isolated testing environment with WordPress, ACF, and Polylang pre-installed.
-
-### Initial Setup
-
-1. **Install dependencies:**
-
-```bash
-npm install
-composer install
-```
-
-2. **Start the WordPress environment:**
-
-```bash
-npm run wp-env:start
-```
-
-This will:
-- Download and install WordPress (latest trunk version)
-- Install Advanced Custom Fields plugin (latest)
-- Install Polylang plugin (latest)
-- Set up MySQL databases for development and testing
-- Configure PHP 8.3
-
-⏱️ The first run may take 5-10 minutes as it downloads everything.
-
-### Running Tests
-
-```bash
-# Run all tests
-npm run test:unit
-
-# Run tests with detailed output (test names)
-npm run test:unit:watch
-```
-
-### Managing the Environment
-
-```bash
-# Stop the environment
-npm run wp-env:stop
-
-# Clean and reset everything
-npm run wp-env:clean
-
-# Restart the environment (stop + clean + start)
-npm run wp-env:stop
-npm run wp-env:clean
-npm run wp-env:start
-```
+## Local development
 
 ### Accessing the Sites
 
@@ -253,33 +179,6 @@ Default credentials:
 - Username: `admin`
 - Password: `password`
 
-### Troubleshooting wp-env
-
-**Docker not running:**
-```bash
-# Make sure Docker Desktop is running first
-open -a Docker  # macOS
-# Then start the environment
-npm run wp-env:start
-```
-
-**Ports already in use:**
-Edit `.wp-env.json` and change the port numbers in the `port` configuration.
-
-**Environment won't start:**
-```bash
-npm run wp-env:clean
-npm run wp-env:start
-```
-
-**Tests fail with "Could not find includes/functions.php":**
-```bash
-# Clean and restart
-npm run wp-env:clean
-npm install && composer install
-npm run wp-env:start
-```
-
 ## Available Commands
 
 ### npm Scripts
@@ -291,28 +190,19 @@ npm run wp-env:start
 | `npm run wp-env:clean` | Clean environment |
 | `npm run test:unit` | Run the wp-env unit suite |
 | `npm run test:unit:watch` | Run tests with detailed output |
-| `npm run test:setup` | Install all dependencies |
+| `npm run test:setup` | Install npm and Composer dependencies |
+| `npm run test:up` | Start wp-env and update sources |
+| `npm run test:functional` | Run the functional suite |
+| `npm run test:e2e` | Run Playwright, including anonymous GraphQL requests |
+| `npm run benchmark` | Seed the test site and measure six scenarios |
+| `npm run test:down` | Stop wp-env without deleting data |
 
-### PHPUnit Commands
+### PHPUnit commands
 
 ```bash
-# Run all tests
-./vendor/bin/phpunit
-
-# Run tests with detailed output
-./vendor/bin/phpunit --testdox
-
-# Run a specific test class
-./vendor/bin/phpunit tests/test-main.php
-
-# Run a specific test method
-./vendor/bin/phpunit --filter test_instance_exists
-
-# Generate coverage report
-./vendor/bin/phpunit --coverage-html coverage/
-
-# Generate coverage report (text)
-./vendor/bin/phpunit --coverage-text
+npm run test:unit -- --filter test_instance_exists
+npm run wp-env:start -- --xdebug=coverage
+npm run test:unit -- --coverage-clover=coverage.xml
 ```
 
 ### Composer Scripts
@@ -336,7 +226,7 @@ tests/
 ├── benchmark/                 # HTTP comparison and dataset
 ├── e2e/                       # Playwright tests
 ├── functional/                # Public ACF APIs and persistence
-├── stack/                     # Isolated Compose environment
+├── check-dist.sh              # Distribution checks
 ├── bootstrap.php              # PHPUnit bootstrap (defines PLL_ADMIN for Polylang init)
 ├── mu-plugins/
 │   └── setup-polylang.php     # Creates FR/EN languages, registers ACF options page & fields
@@ -613,9 +503,9 @@ manual so shared CI runner load cannot turn timing noise into failures.
   - Code coverage settings
   
 - **`.wp-env.json`** - WordPress environment configuration
-  - WordPress version (trunk)
-  - PHP version (8.3)
-  - Plugins to install (ACF, Polylang)
+  - WordPress version (7.2)
+  - PHP version (8.6)
+  - Plugins to install (ACF Pro, Polylang, WPGraphQL)
   - Port mappings
   
 - **`package.json`** - npm scripts and dependencies
@@ -626,15 +516,6 @@ manual so shared CI runner load cannot turn timing noise into failures.
   - PHPUnit 9.6
   - Yoast PHPUnit Polyfills 2.0
   - Mockery 1.6
-
-## Test Environment Details
-
-The wp-env configuration includes:
-- **WordPress**: Latest trunk version
-- **PHP**: 8.3 (configurable in `.wp-env.json`)
-- **Advanced Custom Fields**: Latest version (downloaded from WordPress.org)
-- **Polylang**: Latest version (downloaded from WordPress.org)
-- **MySQL**: Provided by Docker
 
 ## Contributing
 
@@ -650,7 +531,7 @@ When adding new features to the plugin:
 
 ### Checklist for Pull Requests
 
-- [ ] All tests pass (`npm run test:unit` or `./vendor/bin/phpunit`)
+- [ ] All three suites pass (unit, functional and E2E)
 - [ ] New features have test coverage
 - [ ] Tests follow naming conventions
 - [ ] PHPDoc comments added
@@ -665,7 +546,7 @@ When adding new features to the plugin:
 **Tests fail with "Could not find includes/functions.php":**
 ```bash
 # The WordPress test library isn't set up
-npm run wp-env:clean
+npm run wp-env:stop
 npm install && composer install
 npm run wp-env:start
 ```
@@ -681,13 +562,13 @@ npm run wp-env:start
 ```
 
 **Port conflicts (8888 or 8889 already in use):**
-Edit `.wp-env.json` and change the port numbers.
+Set `WP_ENV_PORT` and `WP_ENV_TESTS_PORT` in your shell before starting. Use the default test port 8889 for the benchmark.
 
 **Out of memory errors:**
 Increase Docker memory allocation in Docker Desktop preferences.
 
 **Slow test execution:**
-- Run specific tests: `./vendor/bin/phpunit tests/Test_Main.php`
+- Run specific tests: `npm run test:unit -- --filter Test_Main`
 - Reduce the number of tests running in parallel
 
 ## Additional Resources

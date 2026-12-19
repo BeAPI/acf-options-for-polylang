@@ -1,5 +1,5 @@
 <?php
-// Loaded as an MU plugin only inside the disposable Compose site.
+// Loaded as an MU plugin only inside the wp-env test site.
 namespace AOFP\Benchmark;
 
 if ( ! defined( 'ABSPATH' ) || 'local' !== wp_get_environment_type() ) {

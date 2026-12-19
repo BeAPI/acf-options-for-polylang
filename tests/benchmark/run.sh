@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd /plugin/tests/benchmark
+cd "$(dirname "$0")"
+pairs=${1:-50}
+[[ $pairs =~ ^[1-9][0-9]{0,2}$ || $pairs == 1000 ]] || { echo "Expected 1 to 1000 pairs per scenario." >&2; exit 2; }
+[[ ${WORDPRESS_DB_NAME:-} == tests-wordpress && ${WORDPRESS_DB_HOST:-} == tests-mysql ]] || exit 1
 fixture=/var/www/html/wp-content/mu-plugins/aofp-benchmark.php
-test -s /tmp/installed && test ! -e "$fixture" || exit 1
-cp fixture.php "$fixture"
+mkdir -p ../_output
+ln -s "$PWD/fixture.php" "$fixture"
 trap 'unlink "$fixture"' EXIT
-chmod 644 "$fixture"
-php -d memory_limit=512M seed.php 100 2500
-php measure.php "${1:-50}"
+{
+    php -d memory_limit=512M seed.php 100 2500
+    php measure.php "$pairs"
+} | tee ../_output/benchmark.jsonl.part
+mv ../_output/benchmark.jsonl.part ../_output/benchmark.jsonl
+mv ../_output/samples.json.part ../_output/samples.json
