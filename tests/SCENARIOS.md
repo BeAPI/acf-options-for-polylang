@@ -1,22 +1,22 @@
 # OpenSpec scenario coverage
 
-**45 passed, 1 failed, 5 depend on F5 and 7 are in F5.** All 46 scenarios that can run without the new editor controls have automated checks. The remaining 12 are outside this run. They are not passing tests.
+**46 passed, 0 failed, 5 depend on F5 and 7 are in F5.** All 46 scenarios that can run without the new editor controls have automated checks. The remaining 12 are outside this run. They are not passing tests.
 
 The matrix follows the 58 scenarios in the [approved proposal](../openspec/changes/define-option-behavior/proposal.md). Each ID combines a requirement and the scenario position within it. Follow the scenario link for its acceptance criteria and the evidence links for the assertions. Several tests can support one scenario and one test can cover several scenarios.
 
 | Capability | Scenarios | Passed | Failed | Needs F5 | Excluded |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Localized options | 20 | 20 | 0 | 0 | 0 |
-| Fallback | 24 | 12 | 1 | 4 | 7 |
+| Fallback | 24 | 13 | 0 | 4 | 7 |
 | Untranslated context | 4 | 4 | 0 | 0 | 0 |
 | GraphQL | 10 | 9 | 0 | 1 | 0 |
-| **Total** | **58** | **45** | **1** | **5** | **7** |
+| **Total** | **58** | **46** | **0** | **5** | **7** |
 
-## Reproducing the failure
+## Regression check for F4.2
 
-On the runtime from `master` at `61f7ea3`, the shared repeater contains row A with a URL. English contains row C pointing to a different post, with an empty URL. The test verifies the empty English value in storage, clears the ACF value cache and reads the row. The label and relationship are local, but the URL comes from row A. F4.2 requires the subfield to stay empty. The test uses the existing URL subfield as the optional text in this scenario. It does not activate or simulate F5.
+On `master` at `61f7ea3`, an English row C with its own label and related post inherited the URL of shared row A at the same position. Both regression tests reproduce this on the test-only commit `5a9ff86`. One stores an empty URL using a locale suffix. The other omits the URL using a slug suffix.
 
-Run `npm run test:functional -- --filter test_partial_repeater_does_not_inherit_subfields_by_row_position` after starting wp-env. This assertion runs in the standard functional suite. It fails on the tested runtime.
+After the fix, both URLs stay empty. The slug test also verifies that a missing or empty repeater still inherits the entire shared list. Run `npm run test:functional -- --filter repeater` after starting wp-env to check both cases.
 
 ## Verification scope
 
@@ -67,7 +67,7 @@ See [TESTING.md](../TESTING.md) for the commands. The local run used WordPress 7
 | F3.3 | [Page-specific opt-out](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-page-specific-opt-out) | Pass | [ACF L279](functional/OptionsTest.php#L279) | Only the unsuffixed target page loses fallback. |
 | F3.4 | [ACF AJAX read](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-acf-ajax-read) | Pass | [HTTP L54](e2e/rest.spec.js#L54) | Separate admin AJAX requests check the fallback switch. |
 | F4.1 | [No local rows](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-no-local-rows) | Pass | [ACF L73](functional/OptionsTest.php#L73) | Verify both rows in order and the related post IDs through the ACF loop. |
-| F4.2 | [Partial translation](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-partial-translation) | Fail | [ACF L112](functional/OptionsTest.php#L112) | Row C returns the shared URL from row A despite an empty local URL. |
+| F4.2 | [Partial translation](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-partial-translation) | Pass | [ACF L112](functional/OptionsTest.php#L112), [ACF L473](functional/OptionsTest.php#L473) | Empty and missing local URLs stay empty even when the shared row has a URL. |
 | F4.3 | [Intentionally removing all rows](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-intentionally-removing-all-rows) | Needs F5 | — | Requires explicit customization of the entire repeater. |
 | F5.1 | [Returning after an explicit empty value](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-returning-after-an-explicit-empty-value) | Excluded | — | Restore shared inheritance for one field. |
 | F5.2 | [Visible state](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-visible-state) | Excluded | — | Distinguish an empty override from an inherited field. |
