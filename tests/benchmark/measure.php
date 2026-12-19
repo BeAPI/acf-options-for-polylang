@@ -1,0 +1,86 @@
+<?php
+namespace AOFP\Benchmark;
+
+if ( 'cli' !== PHP_SAPI || ! is_file( '/tmp/installed' ) ) {
+	exit( 1 );
+}
+
+function request( $case, $mode, $page ) {
+	$context = stream_context_create(
+		[
+			'http' => [
+				'header'          => [
+					'Host: 127.0.0.1:8891',
+					"X-AOFP-Case: $case",
+					"X-AOFP-Mode: $mode",
+					"X-AOFP-Page: $page",
+				],
+				'follow_location' => 0,
+				'timeout'         => 15,
+			],
+		]
+	);
+	$start   = hrtime( true );
+	$html    = file_get_contents( 'http://127.0.0.1/?lang=en', false, $context );
+	$elapsed = ( hrtime( true ) - $start ) / 1e6;
+	if ( ! preg_match( '/<!--aofp (.+?) -->/', (string) $html, $matches ) ) {
+		throw new \RuntimeException( 'No measurement received. Check the site container log.' );
+	}
+	$data = json_decode( $matches[1], true, 512, JSON_THROW_ON_ERROR );
+	$id   = 'on' === $mode ? "bench-{$page}_en_US" : "bench-$page";
+	if ( ( 'on' === $mode ) !== $data['enabled'] || 'en' !== $data['language'] || $id !== $data['page'] ) {
+		throw new \RuntimeException( 'Unexpected plugin state, language or options page ID.' );
+	}
+	$data['http_ms'] = $elapsed;
+	return $data;
+}
+
+function percentile( $samples, $fraction ) {
+	sort( $samples, SORT_NUMERIC );
+	return round( $samples[ (int) ceil( count( $samples ) * $fraction ) - 1 ], 3 );
+}
+
+$iterations = (int) $argv[1];
+
+$cases = [ 'control', 'post', 'translated', 'missing', 'mixed', 'repeat' ];
+$rows  = [];
+for ( $i = -5; $i < $iterations; ++$i ) {
+	foreach ( $cases as $case ) {
+		$page_number = 1 + ( abs( $i ) * 37 ) % 100;
+		foreach ( $i % 2 ? [ 'on', 'off' ] : [ 'off', 'on' ] as $variant ) {
+			$pair[ $variant ] = request( $case, $variant, $page_number );
+		}
+		if ( $pair['on']['related'] !== $pair['off']['related'] ) {
+			throw new \RuntimeException( 'Relationship IDs differ between the two requests.' );
+		}
+		if ( $i >= 0 ) {
+			$rows[ $case ][] = $pair;
+		}
+	}
+}
+
+foreach ( $rows as $case => $pairs ) {
+	$summary = [
+		'case'  => $case,
+		'pairs' => $iterations,
+	];
+	foreach ( [ 'http_ms', 'fields_ms', 'queries' ] as $metric ) {
+		$on    = array_column( array_column( $pairs, 'on' ), $metric );
+		$off   = array_column( array_column( $pairs, 'off' ), $metric );
+		$delta = array_map( static fn( $a, $b ) => $a - $b, $on, $off );
+		foreach ( [
+			'off'   => $off,
+			'on'    => $on,
+			'delta' => $delta,
+		] as $key => $samples ) {
+			$summary[ $metric ][ $key ] = [
+				'p50' => percentile( $samples, 0.50 ),
+				'p95' => percentile( $samples, 0.95 ),
+			];
+		}
+	}
+	echo json_encode( $summary, JSON_THROW_ON_ERROR ) . PHP_EOL;
+}
+if ( false === file_put_contents( '/tmp/aofp-results.json', json_encode( $rows, JSON_THROW_ON_ERROR ) ) ) {
+	throw new \RuntimeException( 'Could not save benchmark samples.' );
+}

@@ -1,8 +1,100 @@
-# Unit Testing for ACF Options for Polylang
+# Testing ACF Options for Polylang
 
-This plugin includes comprehensive unit tests to ensure functionality when using ACF (Advanced Custom Fields) and Polylang together.
+## Reproduce the integration matrix
 
-## Quick Start
+Use Docker Compose v2, Bash, curl, shasum, unzip, Node.js 22.19+ and npm. The
+Compose stack supplies PHP, PHPUnit, WP-CLI and MariaDB. No local PHP or
+production database is needed.
+
+```bash
+npm install
+npx playwright install chromium
+PHP_VERSION=8.6 WP_VERSION=7.2 npm run test:up
+npm run test:unit:stack
+npm run test:functional
+npm run test:e2e
+npm run benchmark -- 60
+npm run test:down
+```
+
+- The defaults are PHP 8.6 and WordPress 7.2. Change either variable on
+  `test:up` to select a different supported image or release. The script checks
+  the actual PHP series and core version before starting the tests.
+- `test:up` recreates **only the disposable Compose project** `aofp-tests`.
+  It copies plugin code and the demo fixture at startup. Run it again after
+  changing those files. Databases and uploads are in memory. Stopping the
+  project discards them. Do not point the suite at a real site.
+- The browser site listens on `127.0.0.1:8891` with local credentials
+  `admin` / `password`. Use `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e`
+  to select an installed Chromium. Playwright retains traces and screenshots
+  on failure in `tests/_output/playwright/`.
+- Dependencies are downloaded into the ignored `tests/_output/cache/`.
+  The suite uses ACF Pro 6.8.13.1 from the same upstream mirror as wp-env,
+  pinned to a commit, Polylang 3.9.3, WPGraphQL 2.32.0, PHPUnit 9.6.39
+  and the WP PHPUnit library matching the selected core.
+- PHPUnit uses separate `wptests_` tables. The functional tests exercise
+  public ACF reads, writes, deletes, raw values and references, language
+  changes, slug suffixes, excluded pages, empty vs. zero/false, admin vs.
+  frontend fallback, nested contexts, repeater relationships and post metadata.
+  The cache suite checks SQL counts, lazy loading, creation and deletion after
+  a cached miss, database and local groups, slug changes and repeater rows.
+- Six Playwright scenarios use `@wordpress/e2e-test-utils-playwright` for
+  login and admin navigation. They run serially because Polylang stores the
+  language on the shared user account. The browser checks the toolbar, saves,
+  public fallback, strict reads and repeater rows. Three scenarios query
+  WPGraphQL with a separate anonymous client, verify that `viewer` is null,
+  compare French and English aliases, check fallback after clearing a
+  translation and verify that `false` and `"0"` survive serialization.
+
+## Check the WordPress.org package
+
+Run `bash tests/stack/check-dist.sh` on Linux with rsync, Git and unzip.
+The script checks the files selected by the deployment action's `.distignore`
+and the ZIP produced by `git archive HEAD` against the plugin's runtime files,
+translations, license and readme. Commit changes to `.gitattributes` before
+checking the archive. The check runs on pull requests without contacting SVN.
+
+## Performance benchmark
+
+Compare [before and after batching](tests/benchmark/BATCHING.md) or review
+the [original reference run](tests/benchmark/RESULTS.md) on PHP 8.6.1 and WordPress 7.2.
+
+Run `npm run benchmark -- 60` after the correctness checks on an idle machine.
+The optional argument sets measured pairs per scenario (default 50). The first
+run seeds 2,500 posts with 12 ACF fields each and 100 custom option pages. Each
+page contains 48 text or textarea fields plus a repeater of ten links with a
+label, URL and post relationship. All shared and French values are present.
+English has the repeater and half of the scalar values. The seeder checks for
+42,600 option rows and 60,000 post metadata rows including ACF references.
+Repeated runs reuse the data. Use `test:up` to start over.
+
+Each pair loads the same English homepage twice through Apache on loopback.
+Only the target plugin is removed from the active list for the baseline request.
+The test-only MU plugin suppresses the demo preview on measured requests.
+It checks the current language, effective storage ID, scalar content and related
+posts. No plugin activation state is changed in the database. Page IDs rotate
+and the order alternates. Five warm-up pairs per scenario are discarded.
+
+| Scenario | Work per request |
+| --- | --- |
+| control | No measured field reads |
+| post | 12 ordinary post fields |
+| translated | 24 localized fields |
+| missing | 24 fields requiring fallback |
+| mixed | 48 fields and the repeater with 10 related posts |
+| repeat | Five reads of the same 24 localized fields within one request |
+
+`tests/_output/benchmark.jsonl` contains the environment, data counts and
+nearest-rank p50/p95. `http_ms` measures full HTML responses, `fields_ms` the
+timed ACF block, and `queries` its SQL count. `delta` is the distribution of
+paired on-minus-off differences. The difference between two separate medians
+can be different. `tests/_output/samples.json` contains individual measurements.
+The test uses sequential requests, a warm database and no persistent object
+cache. It does not estimate concurrent capacity or production response times.
+
+## Existing wp-env unit tests
+
+### Quick Start
 
 ```bash
 # Complete setup and run tests
@@ -11,13 +103,13 @@ npm run wp-env:start
 npm run test:unit
 ```
 
-## Prerequisites
+### Prerequisites
 
 You need to have the following installed on your system:
 
 - **PHP** 7.4 to 8.4 (8.3 recommended for local development)
 - **Composer** - [getcomposer.org](https://getcomposer.org/)
-- **Node.js** 18+ and **npm** 8+
+- **Node.js** 22.19+ and **npm** 8+
 - **Docker Desktop**
 
 ## Test Coverage Summary
@@ -195,7 +287,7 @@ npm run wp-env:start
 | `npm run wp-env:start` | Start WordPress environment |
 | `npm run wp-env:stop` | Stop WordPress environment |
 | `npm run wp-env:clean` | Clean environment |
-| `npm run test:unit` | Run all tests |
+| `npm run test:unit` | Run the wp-env unit suite |
 | `npm run test:unit:watch` | Run tests with detailed output |
 | `npm run test:setup` | Install all dependencies |
 
@@ -239,6 +331,10 @@ Tests are located in the `tests/` directory:
 
 ```
 tests/
+├── benchmark/                 # HTTP comparison and dataset
+├── e2e/                       # Playwright tests
+├── functional/                # Public ACF APIs and persistence
+├── stack/                     # Isolated Compose environment
 ├── bootstrap.php              # PHPUnit bootstrap (defines PLL_ADMIN for Polylang init)
 ├── mu-plugins/
 │   └── setup-polylang.php     # Creates FR/EN languages, registers ACF options page & fields
@@ -251,7 +347,7 @@ tests/
 
 ### Basic Test Template
 
-Create a new file in `tests/` with the prefix `test-`:
+Create a new file in `tests/` with the prefix `Test_` and register it in the unit suite in `phpunit.xml.dist`. Functional tests in `tests/functional/` ending in `Test.php` are discovered automatically.
 
 ```php
 <?php
@@ -496,19 +592,16 @@ public function test_requires_specific_condition() {
 
 ## Continuous Integration
 
-A GitHub Actions workflow is included (`.github/workflows/tests.yml`) that:
+The integration job in `.github/workflows/tests.yml` runs the three suites
+against WordPress 7.1.5 and 7.2 on PHP 8.4, 8.5 and 8.6. A separate wp-env
+job validates the Clover report and writes statement coverage to the GitHub
+Actions summary. The `unit-coverage` artifact contains the XML for five days.
+The reporting job checks Codecov's public repository list. If the repository
+is missing, it reports that in the summary. Once listed, the optional upload
+runs automatically with GitHub OIDC on same-repository runs.
 
-- Runs tests on multiple PHP versions (7.4, 8.0, 8.1, 8.2, 8.3, 8.4)
-- Tests against multiple WordPress versions (6.0, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, latest)
-- Checks coding standards
-- Lints PHP files
-- Generates code coverage reports (Codecov)
-
-### Example GitHub Actions Output
-
-The workflow will automatically run on:
-- Push to `master` or `develop` branches
-- Pull requests to `master` or `develop`
+Coding standards and package checks run in `quality.yml`. Benchmarks are
+manual so shared CI runner load cannot turn timing noise into failures.
 
 ## Configuration Files
 
@@ -519,7 +612,7 @@ The workflow will automatically run on:
   
 - **`.wp-env.json`** - WordPress environment configuration
   - WordPress version (trunk)
-  - PHP version (8.1)
+  - PHP version (8.3)
   - Plugins to install (ACF, Polylang)
   - Port mappings
   

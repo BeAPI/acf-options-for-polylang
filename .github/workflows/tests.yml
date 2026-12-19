@@ -2,71 +2,120 @@ name: Run Tests
 
 on:
   push:
-    branches: [ master, develop ]
+    branches: [master, develop]
   pull_request:
-    branches: [ master, develop ]
+    branches: [master, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  test:
+  integration:
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        php-version: ['7.4', '8.2', '8.4']
-        wordpress-version: ['6.0', '6.4', 'latest']
-    
-    name: PHP ${{ matrix.php-version }} - WP ${{ matrix.wordpress-version }}
-    
+        php: ['8.4', '8.5', '8.6']
+        wordpress: ['7.1.5', '7.2']
+    name: PHP ${{ matrix.php }} - WP ${{ matrix.wordpress }}
+    env:
+      PHP_VERSION: ${{ matrix.php }}
+      WP_VERSION: ${{ matrix.wordpress }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          php-version: ${{ matrix.php-version }}
-          extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, mysql, mysqli, pdo_mysql
-          coverage: xdebug
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
+          node-version: '22'
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:up
+      - run: npm run test:unit:stack
+      - run: npm run test:functional
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
         with:
-          node-version: '18'
+          name: playwright-${{ matrix.php }}-${{ matrix.wordpress }}
+          path: tests/_output/playwright/
+          retention-days: 5
+      - if: always()
+        run: npm run test:down
 
-      - name: Get Composer cache directory
-        id: composer-cache
-        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
-
-      - name: Cache Composer dependencies
-        uses: actions/cache@v4
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
         with:
-          path: ${{ steps.composer-cache.outputs.dir }}
-          key: ${{ runner.os }}-composer-${{ hashFiles('composer.json') }}
-          restore-keys: ${{ runner.os }}-composer-
-
-      - name: Install Composer dependencies
-        run: composer install --prefer-dist --no-progress
-
-      - name: Install npm dependencies
-        run: npm install
-
-      - name: Start WordPress environment
-        run: npm run wp-env:start
-
-      - name: Run tests
-        run: npm run test:unit
-
-      - name: Generate coverage report
-        if: matrix.php-version == '8.4' && matrix.wordpress-version == 'latest'
+          php-version: '8.3'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: composer install --prefer-dist --no-progress
+      - run: npm install
+      - run: npm run wp-env:start -- --xdebug=coverage
+      - name: Generate unit coverage in wp-env
         run: |
-          npm run wp-env run tests-cli --env-cwd=wp-content/plugins/acf-options-for-polylang bash -c "./vendor/bin/phpunit --coverage-clover=coverage.xml"
+          npx wp-env run tests-cli --env-cwd=wp-content/plugins/acf-options-for-polylang \
+            ./vendor/bin/phpunit -- --testsuite unit --coverage-clover=coverage.xml
+      - name: Validate and summarize Clover coverage
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          import xml.etree.ElementTree as ET
 
-      - name: Upload coverage to Codecov
-        if: matrix.php-version == '8.4' && matrix.wordpress-version == 'latest'
-        uses: codecov/codecov-action@v3
+          totals = ET.parse("coverage.xml").find("./project/metrics")
+          covered = int(totals.attrib["coveredstatements"])
+          total = int(totals.attrib["statements"])
+          if not 0 < covered <= total:
+              raise SystemExit("Invalid or empty Clover statement coverage")
+          summary = f"Unit coverage — {covered}/{total} statements ({covered / total:.1%})"
+          print(summary)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as report:
+              print(summary, file=report)
+          PYTHON
+      - uses: actions/upload-artifact@v4
         with:
-          file: ./coverage.xml
+          name: unit-coverage
+          path: coverage.xml
+          if-no-files-found: error
+          retention-days: 5
+
+  coverage-report:
+    needs: coverage
+    runs-on: ubuntu-latest
+    # Keep token issuance separate from the job running plugin and dependency code.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: unit-coverage
+      - name: Check whether Codecov lists the public repository
+        id: codecov
+        run: |
+          owner=${GITHUB_REPOSITORY%/*}
+          repo=${GITHUB_REPOSITORY#*/}
+          # If discovery is unavailable, still attempt the regular upload.
+          if curl -fsS --max-time 10 "https://api.codecov.io/api/v2/github/$owner/repos/?search=$repo" |
+             jq -e '.count == 0 and .results == []' >/dev/null; then
+            echo "listed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Codecov does not list $GITHUB_REPOSITORY. Coverage is available in the unit-coverage artifact."
+            echo "Codecov does not list this repository. The Clover report is available in the unit-coverage artifact." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: codecov/codecov-action@v5
+        if: steps.codecov.outputs.listed != 'false'
+        with:
+          # Fork PRs use Codecov's tokenless upload for public repositories.
+          use_oidc: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+          disable_search: true
+          files: ./coverage.xml
           flags: unittests
-          name: codecov-umbrella
           fail_ci_if_error: false

@@ -9,4 +9,15 @@ grumphp.yml export-ignore
 phpcs.xml export-ignore
 psalm.xml export-ignore
 
+.gitattributes export-ignore
+.wp-env*.json export-ignore
+/tests export-ignore
+package*.json export-ignore
+phpunit.xml* export-ignore
+playwright.config.* export-ignore
+TESTING.md export-ignore
+README.md export-ignore
+CHANGELOG.md export-ignore
+LICENSE.md export-ignore
+
 composer.lock -diff

@@ -1,0 +1,198 @@
+<?php
+namespace BEA\ACF_Options_For_Polylang\Tests;
+
+/**
+ * Exercise the public ACF API, real Polylang languages and WordPress storage.
+ * WP_UnitTestCase rolls back writes and restores hooks after each test.
+ */
+class OptionsTest extends \WP_UnitTestCase {
+	private const PAGE = 'theme-general-settings';
+	private $previous_language;
+
+	public function set_up() {
+		parent::set_up();
+		$this->previous_language = PLL()->curlang;
+		set_current_screen( 'front' );
+		$this->language( 'fr' );
+		$this->assertNotEmpty( acf_get_options_page( self::PAGE ) );
+	}
+
+	public function tear_down() {
+		PLL()->curlang = $this->previous_language;
+		acf_get_store( 'values' )->reset();
+		parent::tear_down();
+	}
+
+	private function language( $slug ) {
+		PLL()->curlang = $slug ? PLL()->model->get_language( $slug ) : false;
+		$this->assertSame( $slug, pll_current_language() );
+		acf_get_store( 'values' )->reset();
+	}
+
+	public function test_writes_are_isolated_across_languages_and_pages() {
+		foreach ( [ self::PAGE, 'options' ] as $page ) {
+			foreach ( [
+				'fr' => 'fr_FR',
+				'en' => 'en_US',
+			] as $slug => $locale ) {
+				$this->language( $slug );
+				update_field( 'field_site_title', "$page-$slug", $page );
+				$this->assertSame( "$page-$slug", get_option( "{$page}_{$locale}_site_title" ) );
+				$this->assertSame( 'field_site_title', get_option( "_{$page}_{$locale}_site_title" ) );
+				$this->assertFalse( get_option( "{$page}_site_title" ) );
+			}
+		}
+
+		foreach ( [ 'fr', 'en' ] as $slug ) {
+			$this->language( $slug );
+			$this->assertSame( self::PAGE . "-$slug", get_field( 'site_title', self::PAGE ) );
+			$this->assertSame( "options-$slug", get_field( 'site_title', 'option' ) );
+		}
+	}
+
+	public function test_deleted_translation_reverts_to_shared_value_only_on_front() {
+		$this->language( false );
+		update_field( 'field_site_title', 'Shared', self::PAGE );
+		$this->language( 'en' );
+		update_field( 'field_site_title', 'Local', self::PAGE );
+		$this->assertTrue( delete_field( 'site_title', self::PAGE ) );
+		$this->assertSame( 'Shared', get_field( 'site_title', self::PAGE ) );
+
+		set_current_screen( 'toplevel_page_theme-general-settings' );
+		acf_get_store( 'values' )->reset();
+		$this->assertEmpty( get_field( 'site_title', self::PAGE ) );
+		set_current_screen( 'front' );
+	}
+
+	public function test_missing_boolean_and_explicit_false_are_distinct() {
+		$this->language( false );
+		update_field( 'field_enable_feature', 1, self::PAGE );
+		$this->language( 'fr' );
+		$this->assertTrue( get_field( 'enable_feature', self::PAGE ) );
+		update_field( 'field_enable_feature', 0, self::PAGE );
+		acf_get_store( 'values' )->reset();
+		$this->assertFalse( get_field( 'enable_feature', self::PAGE ) );
+		$this->language( 'en' );
+		$this->assertTrue( get_field( 'enable_feature', self::PAGE ) );
+	}
+
+	public function test_empty_text_falls_back_but_zero_is_preserved() {
+		$this->language( false );
+		update_field( 'field_site_title', 'Shared', self::PAGE );
+		$this->language( 'fr' );
+		foreach ( [
+			''  => 'Shared',
+			'0' => '0',
+		] as $text => $expected ) {
+			update_field( 'field_site_title', (string) $text, self::PAGE );
+			acf_get_store( 'values' )->reset();
+			$this->assertSame( $expected, get_field( 'site_title', self::PAGE ) );
+		}
+	}
+
+	public function test_fallback_filter_is_scoped_to_the_unsuffixed_page() {
+		$this->language( false );
+		update_field( 'field_site_title', 'Shared', self::PAGE );
+		update_field( 'field_site_title', 'Other', 'options' );
+		$this->language( 'fr' );
+		add_filter(
+			'bea.aofp.get_default',
+			static function ( $enabled, $page ) {
+				return self::PAGE !== $page && $enabled;
+			},
+			10,
+			2
+		);
+		$this->assertEmpty( get_field( 'site_title', self::PAGE ) );
+		$this->assertSame( 'Other', get_field( 'site_title', 'options' ) );
+	}
+
+	public function test_excluded_page_stays_shared() {
+		add_filter( 'bea.aofp.excluded_post_ids', static fn() => [ self::PAGE ] );
+		update_field( 'field_site_title', 'Shared', self::PAGE );
+		$this->language( 'en' );
+		$this->assertSame( 'Shared', get_field( 'site_title', self::PAGE ) );
+		$this->assertFalse( get_option( self::PAGE . '_fr_FR_site_title' ) );
+	}
+
+	public function test_excluded_post_id_containing_options_uses_one_storage_key() {
+		$page = 'custom_options_page_post_id';
+		acf_add_options_page(
+			[
+				'page_title' => 'Shared page',
+				'menu_slug'  => 'shared-page',
+				'post_id'    => $page,
+			]
+		);
+		add_filter( 'bea.aofp.excluded_post_ids', static fn() => [ $page ] );
+		$this->language( false );
+		$this->assertFalse( \BEA\ACF_Options_For_Polylang\Helpers::is_option_page( $page ) );
+		$this->language( 'fr' );
+		update_field( 'field_site_title', 'Shared', $page );
+		$this->assertSame( 'Shared', get_option( $page . '_site_title' ) );
+		$this->assertFalse( get_option( $page . '_fr_FR_site_title' ) );
+		$this->language( 'en' );
+		$this->assertSame( 'Shared', get_field( 'site_title', $page ) );
+	}
+
+	public function test_slug_filter_changes_storage_and_fallback() {
+		add_filter( 'bea.aofp.lang_attribute', static fn() => 'slug' );
+		$this->language( false );
+		update_field( 'field_site_title', 'Shared', self::PAGE );
+		$this->language( 'en' );
+		$this->assertSame( 'Shared', get_field( 'site_title', self::PAGE ) );
+		update_field( 'field_site_title', 'English', self::PAGE );
+		$this->assertSame( 'English', get_option( self::PAGE . '_en_site_title' ) );
+		$this->assertFalse( get_option( self::PAGE . '_en_US_site_title' ) );
+	}
+
+	public function test_repeater_relationship_and_nested_context_restore() {
+		$default = self::factory()->post->create();
+		$local   = self::factory()->post->create();
+		$this->language( false );
+		$this->save_link( 'Shared', $default );
+		$this->language( 'en' );
+		$this->assert_link( 'Shared', $default );
+		$this->save_link( 'English', $local );
+		acf_get_store( 'values' )->reset();
+		$this->assert_link( 'English', $local );
+
+		bea_aofp_switch_to_untranslated();
+		try {
+			bea_aofp_switch_to_untranslated();
+			try {
+				$this->assert_link( 'Shared', $default );
+			} finally {
+				bea_aofp_restore_current_lang();
+			}
+			$this->assert_link( 'Shared', $default );
+		} finally {
+			bea_aofp_restore_current_lang();
+		}
+		$this->assert_link( 'English', $local );
+	}
+
+	private function save_link( $label, $post_id ) {
+		$row = [
+			'field_link_label'        => $label,
+			'field_link_related_post' => [ $post_id ],
+		];
+		update_field( 'field_links_repeater', [ $row ], self::PAGE );
+	}
+
+	private function assert_link( $label, $post_id ) {
+		$this->assertTrue( have_rows( 'links', self::PAGE ) );
+		the_row();
+		$this->assertSame( $label, get_sub_field( 'label' ) );
+		$this->assertSame( $post_id, get_sub_field( 'related_post' )[0]->ID );
+		$this->assertFalse( have_rows( 'links', self::PAGE ) );
+	}
+
+	public function test_regular_post_is_not_localized() {
+		$post_id = self::factory()->post->create();
+		update_field( 'field_site_title', 'Post', $post_id );
+		$this->language( 'en' );
+		$this->assertSame( 'Post', get_field( 'site_title', $post_id ) );
+		$this->assertSame( 'Post', get_post_meta( $post_id, 'site_title', true ) );
+	}
+}

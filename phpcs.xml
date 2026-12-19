@@ -12,6 +12,7 @@
     <exclude-pattern>languages/</exclude-pattern>
     <exclude-pattern>.wordpress-org/</exclude-pattern>
     <exclude-pattern>vendor/</exclude-pattern>
+    <exclude-pattern>tests/_output/</exclude-pattern>
     <exclude-pattern>autoload.php</exclude-pattern>
 
     <!-- Show colors in console -->
