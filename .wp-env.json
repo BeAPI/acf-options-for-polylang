@@ -12,6 +12,9 @@
 	},
 	"env": {
 		"tests": {
+			"mappings": {
+				"wp-content/mu-plugins/public-options.php": "./tests/mu-plugins/public-options.php"
+			},
 			"config": {
 				"WP_ENVIRONMENT_TYPE": "local",
 				"WP_HTTP_BLOCK_EXTERNAL": true,

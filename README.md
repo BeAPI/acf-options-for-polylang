@@ -75,6 +75,35 @@ Only use ACF's helpers to get and show the fields as you did before with [get_fi
 
 `get_field( 'footer_disclaimer', 'options' );`
 
+## Translated options with WPGraphQL
+
+ACF Options for Polylang registers no GraphQL fields. The automatic integration in [PR #103](https://github.com/BeAPI/acf-options-for-polylang/pull/103) could expose options to anonymous visitors, including password fields, even when the group had no GraphQL opt-in. It also derived schema names from ACF groups, which could collide with existing fields, and read every supported field in a group for a single selection.
+
+If you used that development version, migrate queries such as `themeSettings(language: "fr") { siteTitle }` to explicitly registered fields. Review which values were accessible and rotate any exposed credentials. Removing the integration leaves stored translations unchanged.
+
+### Add a public field
+
+1. Activate WPGraphQL alongside ACF Pro, Polylang and this plugin.
+2. Copy the [tested site plugin](tests/mu-plugins/public-options.php) into `wp-content/mu-plugins/public-options.php` on your site. Review the field list **before deploying**. For a title alone, keep only `'publicSiteTitle' => [ 'site_title', 'String' ]` in `$fields`.
+3. Replace `site_title` with your ACF field name and `theme-general-settings` with the options page’s unsuffixed `post_id` (usually `options`). Use a unique GraphQL name and match the type to the formatted ACF value. The example supports strings and booleans.
+
+The example calls `register_graphql_field()` on `graphql_register_types` for each entry. Anyone who can query the endpoint can read these values, including the shared fallback. Keep secrets out of the list. For restricted data, check the appropriate capability with `current_user_can()` inside the resolver before reading the option.
+
+### Query two translations
+
+Save a title in French and English, then run this query in GraphiQL using your Polylang slugs.
+
+```graphql
+query TranslatedTitles {
+  fr: publicSiteTitle(language: "fr")
+  en: publicSiteTitle(language: "en")
+}
+```
+
+With “Bienvenue” and “Welcome” saved, the response is `{"data":{"fr":"Bienvenue","en":"Welcome"}}`.
+
+The required `language` argument accepts a slug regardless of case. Unknown slugs return `null`. For a known language the resolver temporarily sets `PLL()->curlang`, calls `get_field()` and restores the previous language in `finally`, even if the read fails. This uses Polylang internals, so retest after upgrades. The usual “All languages” fallback applies when a translation is missing. Explicit `false` and `"0"` values survive.
+
 ## Excluding Option Pages from Localization
 
 If you want to prevent this plugin from applying its functionality to a specific ACF options page, you can exclude it by adding its `post_id` to the exclusion filter.

@@ -38,8 +38,10 @@ npm run test:down
 - Six Playwright scenarios use `@wordpress/e2e-test-utils-playwright` for
   login and admin navigation. They run serially because Polylang stores the
   language on the shared user account. The browser checks the toolbar, saves,
-  public fallback, strict reads and repeater rows. Three scenarios query
-  WPGraphQL with a separate anonymous client, verify that `viewer` is null,
+  public fallback, strict reads and repeater rows. The wp-env tests site loads the optional
+  [WPGraphQL example](tests/mu-plugins/public-options.php) as a separate MU plugin.
+  Three scenarios use an anonymous client to check that the automatic
+  `themeSettings` field is absent, verify that `viewer` and unknown languages return null,
   compare French and English aliases, check fallback after clearing a
   translation and verify that `false` and `"0"` survive serialization.
 
