@@ -133,6 +133,21 @@ class Test_Helpers extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * A numeric string can refer to an option page registered with an integer ID.
+	 */
+	public function test_is_option_page_matches_numeric_string_to_registered_integer() {
+		acf_add_options_page(
+			[
+				'page_title' => 'Numeric settings',
+				'menu_slug'  => 'numeric-settings',
+				'post_id'    => 987654,
+			]
+		);
+
+		$this->assertTrue( Helpers::is_option_page( '987654' ) );
+	}
+
+	/**
 	 * Test is_option_page with excluded post_id.
 	 */
 	public function test_is_option_page_with_excluded_post_id() {
