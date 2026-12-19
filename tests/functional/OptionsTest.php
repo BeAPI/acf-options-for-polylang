@@ -109,6 +109,26 @@ class OptionsTest extends \WP_UnitTestCase {
 		$this->assertFalse( get_option( self::PAGE . '_fr_FR_site_title' ) );
 	}
 
+	public function test_excluded_post_id_containing_options_uses_one_storage_key() {
+		$page = 'custom_options_page_post_id';
+		acf_add_options_page(
+			[
+				'page_title' => 'Shared page',
+				'menu_slug'  => 'shared-page',
+				'post_id'    => $page,
+			]
+		);
+		add_filter( 'bea.aofp.excluded_post_ids', static fn() => [ $page ] );
+		$this->language( false );
+		$this->assertFalse( \BEA\ACF_Options_For_Polylang\Helpers::is_option_page( $page ) );
+		$this->language( 'fr' );
+		update_field( 'field_site_title', 'Shared', $page );
+		$this->assertSame( 'Shared', get_option( $page . '_site_title' ) );
+		$this->assertFalse( get_option( $page . '_fr_FR_site_title' ) );
+		$this->language( 'en' );
+		$this->assertSame( 'Shared', get_field( 'site_title', $page ) );
+	}
+
 	public function test_slug_filter_changes_storage_and_fallback() {
 		add_filter( 'bea.aofp.lang_attribute', static fn() => 'slug' );
 		$this->language( false );
