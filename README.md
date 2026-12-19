@@ -48,19 +48,19 @@ Please refer to the [contributing guidelines](.github/CONTRIBUTING.md) to increa
 
 ### Testing
 
-Run PHPUnit and Playwright against an isolated WordPress site with real ACF Pro, Polylang, WPGraphQL and MariaDB. Use Docker Compose v2 and Node.js 22.19 or later.
+Run PHPUnit and Playwright against an isolated WordPress site with real ACF Pro, Polylang, WPGraphQL and MariaDB. Use wp-env with Docker Compose v2, Node.js 22.19+, PHP and Composer.
 
 ```bash
-npm install
+npm run test:setup
 npx playwright install chromium
 npm run test:up
-npm run test:unit:stack
+npm run test:unit
 npm run test:functional
 npm run test:e2e
 npm run test:down
 ```
 
-See [TESTING.md](TESTING.md) for version selection, the wp-env workflow and the [performance benchmark](TESTING.md#performance-benchmark). Run the benchmark before tearing down the disposable site.
+See [TESTING.md](TESTING.md) for version selection, the wp-env workflow and the [performance benchmark](TESTING.md#performance-benchmark). Run the benchmark before stopping wp-env.
 
 ### Issues & features request / proposal
 
