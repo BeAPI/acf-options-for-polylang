@@ -91,6 +91,11 @@ class Helpers {
 	 */
 	public static function is_option_page( $post_id ) {
 		$post_id = self::original_option_id( $post_id );
+		// PHP 7 loosely matches the integer 0 returned for posts against non-numeric option IDs.
+		if ( 0 === $post_id ) {
+			return false;
+		}
+
 		// Explicit exclusions take precedence over the generic 'option' match.
 		if ( in_array( $post_id, apply_filters( 'bea.aofp.excluded_post_ids', [] ), true ) ) {
 			return false;
@@ -105,8 +110,7 @@ class Helpers {
 			return false;
 		}
 
-		// On PHP 7, a loose comparison matches the integer 0 against non-numeric option IDs.
-		return in_array( $post_id, $options_pages, true );
+		return in_array( $post_id, $options_pages, false );
 	}
 
 	/**
