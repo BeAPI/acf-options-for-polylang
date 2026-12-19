@@ -36,6 +36,8 @@ npm run test:down
   public ACF reads, writes, deletes, raw values and references, language
   changes, slug suffixes, excluded pages, empty vs. zero/false, admin vs.
   frontend fallback, nested contexts, repeater relationships and post metadata.
+  The cache suite checks SQL counts, lazy loading, creation and deletion after
+  a cached miss, database and local groups, slug changes and repeater rows.
 - Four Playwright scenarios log in, change settings, use the Polylang toolbar,
   reload, compare localized, shared and strict frontend blocks, edit repeater
   rows and query both languages via the anonymous WPGraphQL endpoint.
@@ -43,7 +45,8 @@ npm run test:down
 
 ## Performance benchmark
 
-[Review the reference run on PHP 8.6.1 and WordPress 7.2](tests/benchmark/RESULTS.md).
+Compare [before and after batching](tests/benchmark/BATCHING.md) or review
+the [original reference run](tests/benchmark/RESULTS.md) on PHP 8.6.1 and WordPress 7.2.
 
 Run `npm run benchmark -- 60` after the correctness checks on an idle machine.
 The optional argument sets measured pairs per scenario (default 50). The first
