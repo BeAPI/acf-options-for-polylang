@@ -23,6 +23,7 @@
 		</testsuite>
 		<testsuite name="unit">
 			<file>tests/Test_Admin.php</file>
+			<file>tests/Test_Inheritance.php</file>
 			<file>tests/Test_Functions.php</file>
 			<file>tests/Test_Helpers.php</file>
 			<file>tests/Test_Main.php</file>
