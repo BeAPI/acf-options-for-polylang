@@ -490,4 +490,21 @@ class Test_Main extends \WP_UnitTestCase {
 		$field = acf_get_field( 'field_site_title' );
 		$this->assertSame( 'Forced Default', $this->main->get_default_value( '', 'options_en_US', $field ) );
 	}
+
+	public function test_only_repeater_subfields_skip_positional_fallback() {
+		$this->set_polylang_language( 'en' );
+		set_current_screen( 'front' );
+		update_option( 'options_links_0_url', 'https://example.org/shared' );
+		$field = [
+			'type' => 'url',
+			'name' => 'links_0_url',
+			'key'  => 'field_link_url',
+		];
+
+		// A top-level field can have the same name as a row subfield.
+		$this->assertSame( 'https://example.org/shared', $this->main->get_default_value( '', 'options_en_US', $field ) );
+		$field['parent_repeater'] = 'field_links_repeater';
+		$this->assertSame( '', $this->main->get_default_value( '', 'options_en_US', $field ) );
+		$this->assertNull( $this->main->get_default_value( null, 'options_en_US', $field ) );
+	}
 }
