@@ -7,6 +7,26 @@ namespace BEA\ACF_Options_For_Polylang;
  * references stay where older versions of the plugin expect them.
  */
 class Inheritance {
+	/** ACF only marks direct children. A group can sit between a row and its inputs. */
+	public static function in_repeater( $field ) {
+		if ( ! empty( $field['parent_repeater'] ) ) {
+			return true;
+		}
+		// Only nested inputs have a storage name prefixed by their container.
+		if ( empty( $field['_name'] ) || $field['_name'] === $field['name'] ) {
+			return false;
+		}
+		$seen = [];
+		while ( ! empty( $field['parent'] ) && ! isset( $seen[ $field['parent'] ] ) ) {
+			$seen[ $field['parent'] ] = true;
+			$field = acf_get_field( $field['parent'] );
+			if ( ! empty( $field['parent_repeater'] ) || 'repeater' === ( $field['type'] ?? '' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/** Legacy fallback treats false and zero as real values, except for an empty repeater. */
 	public static function has_value( $value, $field ) {
 		if ( is_array( $value ) ) {

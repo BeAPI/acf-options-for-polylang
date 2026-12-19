@@ -20,7 +20,7 @@ Run `npm run test:unit -- --filter Test_Inheritance` and `npm run test:e2e -- --
 
 On `master` at `61f7ea3`, an English row C with its own label and related post inherited the URL of shared row A at the same position. Both regression tests reproduce this on the test-only commit `5a9ff86`. One stores an empty URL using a locale suffix. The other omits the URL using a slug suffix.
 
-After the fix, both URLs stay empty. The slug test also verifies that a missing or empty repeater still inherits the entire shared list. Run `npm run test:functional -- --filter repeater` after starting wp-env to check both cases.
+After the fix, both URLs stay empty. The slug test also verifies that a missing or empty repeater still inherits the entire shared list. Run `npm run test:functional -- --filter repeater` after starting wp-env to check both cases. Run `npm run test:unit -- --filter test_group_inside_repeater` to check a group nested in a row under both Automatic and Customize.
 
 ## Verification scope
 
@@ -71,7 +71,7 @@ See [TESTING.md](../TESTING.md) for the commands. The local run used WordPress 7
 | F3.3 | [Page-specific opt-out](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-page-specific-opt-out) | Pass | [ACF L279](functional/OptionsTest.php#L279) | Only the unsuffixed target page loses fallback. |
 | F3.4 | [ACF AJAX read](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-acf-ajax-read) | Pass | [HTTP L54](e2e/rest.spec.js#L54) | Separate admin AJAX requests check the fallback switch. |
 | F4.1 | [No local rows](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-no-local-rows) | Pass | [ACF L73](functional/OptionsTest.php#L73) | Verify both rows in order and the related post IDs through the ACF loop. |
-| F4.2 | [Partial translation](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-partial-translation) | Pass | [ACF L112](functional/OptionsTest.php#L112), [ACF L473](functional/OptionsTest.php#L473), [Main L494](Test_Main.php#L494) | Empty and missing local URLs stay empty even when the shared row has a URL. |
+| F4.2 | [Partial translation](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-partial-translation) | Pass | [ACF L112](functional/OptionsTest.php#L112), [ACF L473](functional/OptionsTest.php#L473), [Main L494](Test_Main.php#L494), [Inheritance L229](Test_Inheritance.php#L229) | Empty URLs and notes inside nested groups stay local even when the shared row has content. |
 | F4.3 | [Intentionally removing all rows](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-intentionally-removing-all-rows) | Pass | [Playwright L252](e2e/options.spec.js#L252) | Clear the final local row, reload, then return to the two shared rows. |
 | F5.1 | [Returning after an explicit empty value](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-returning-after-an-explicit-empty-value) | Pass | [Playwright L190](e2e/options.spec.js#L190), [Inheritance L63](Test_Inheritance.php#L63) | Returning one field removes its value and reference. Other translations survive and later shared edits appear. |
 | F5.2 | [Visible state](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-visible-state) | Pass | [Playwright L190](e2e/options.spec.js#L190) | Reopen the editor and distinguish an inherited title from an intentionally empty description. |

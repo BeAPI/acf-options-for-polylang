@@ -185,7 +185,7 @@ class Main {
 
 		// ACF loads subfields only after selecting a row. Its index cannot identify a shared translation.
 		// Leave fallback to the repeater itself when the localized list is missing or empty.
-		if ( $is_localized_option && ! empty( $field['parent_repeater'] ) ) {
+		if ( $is_localized_option && Inheritance::in_repeater( $field ) ) {
 			return $value;
 		}
 

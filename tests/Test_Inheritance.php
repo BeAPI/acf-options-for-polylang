@@ -225,4 +225,61 @@ class Test_Inheritance extends \WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'aofp-choice', $html );
 		$this->assertStringNotContainsString( 'readonly', $html );
 	}
+
+	public function test_group_inside_repeater_never_inherits_by_row_position() {
+		acf_add_local_field_group(
+			[
+				'key' => 'group_nested_links',
+				'title' => 'Nested links',
+				'fields' => [
+					[
+						'key' => 'field_nested_links',
+						'name' => 'nested_links',
+						'type' => 'repeater',
+						'sub_fields' => [
+							[
+								'key' => 'field_link_details',
+								'name' => 'details',
+								'type' => 'group',
+								'sub_fields' => [
+									[
+										'key' => 'field_details_label',
+										'name' => 'label',
+										'type' => 'text',
+									],
+									[
+										'key' => 'field_details_note',
+										'name' => 'note',
+										'type' => 'text',
+									],
+								],
+							],
+						],
+					],
+				],
+			]
+		);
+		$this->language( false );
+		$details = [
+			'field_details_label' => 'A',
+			'field_details_note' => 'Global',
+		];
+		update_field( 'field_nested_links', [ [ 'field_link_details' => $details ] ], self::PAGE );
+		$this->language( 'en' );
+		$this->assertSame( 'Global', get_field( 'nested_links', self::PAGE )[0]['details']['note'] );
+
+		$details = [
+			'field_details_label' => 'C',
+			'field_details_note' => '',
+		];
+		$rows = [ [ 'field_link_details' => $details ] ];
+		foreach ( [ 'auto', 'custom' ] as $mode ) {
+			$this->form( [ 'field_nested_links' => $mode ], [ 'field_nested_links' => $rows ] );
+			$this->save();
+			$this->assertSame( '', get_option( self::PAGE . '_en_US_nested_links_0_details_note' ) );
+			$row = get_field( 'nested_links', self::PAGE )[0];
+			$this->assertSame( 'C', $row['details']['label'] );
+			$this->assertSame( '', $row['details']['note'], $mode );
+		}
+	}
 }
