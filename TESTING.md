@@ -43,6 +43,10 @@ npm run test:down
 
 ## Behavior covered by the tests
 
+The [OpenSpec coverage matrix](tests/SCENARIOS.md) links each of the 58
+scenarios to its checks or its dependency on F5. It records the observed
+failure for partial repeater translations (F4.2) and how to reproduce it.
+
 | OpenSpec | Automated checks |
 | --- | --- |
 | L1–L5 | Dependency notice, editor messages, page and object isolation, aliases, locale, slug and name suffixes, pre-existing options and reference keys. |
