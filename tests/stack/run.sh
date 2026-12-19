@@ -5,7 +5,7 @@ export WP_VERSION=${WP_VERSION:-7.2}
 [[ $WP_VERSION =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || exit 2
 export WP_TEST_VERSION=$WP_VERSION
 [[ $WP_VERSION == *.*.* ]] || WP_TEST_VERSION=$WP_VERSION.0
-stack() { docker compose -f compose.yml "$@"; }
+stack() { docker compose -p aofp-tests -f compose.yml "$@"; }
 site() { stack exec -T site "$@"; }
 
 download() {

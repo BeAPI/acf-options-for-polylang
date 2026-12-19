@@ -60,7 +60,7 @@ jobs:
       - name: Generate unit coverage in wp-env
         run: |
           npx wp-env run tests-cli --env-cwd=wp-content/plugins/acf-options-for-polylang \
-            ./vendor/bin/phpunit --testsuite unit --coverage-clover=coverage.xml
+            ./vendor/bin/phpunit -- --testsuite unit --coverage-clover=coverage.xml
       - uses: codecov/codecov-action@v5
         with:
           files: ./coverage.xml
