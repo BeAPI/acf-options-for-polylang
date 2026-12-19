@@ -103,7 +103,8 @@ class Helpers {
 			return false;
 		}
 
-		return in_array( $post_id, $options_pages, false );
+		// On PHP 7, a loose comparison matches the integer 0 against non-numeric option IDs.
+		return in_array( $post_id, $options_pages, true );
 	}
 
 	/**

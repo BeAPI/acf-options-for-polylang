@@ -190,6 +190,18 @@ class Test_Main extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * Numeric post IDs must stay intact even when a language suffix is active.
+	 */
+	public function test_set_options_id_lang_preserves_numeric_post_ids() {
+		$this->set_polylang_language( 'en' );
+		$post = self::factory()->post->create_and_get();
+
+		$this->assertSame( 'theme-general-settings_en_US', $this->main->set_options_id_lang( 'theme-general-settings', 'theme-general-settings' ) );
+		$this->assertSame( $post->ID, $this->main->set_options_id_lang( $post->ID, $post->ID ) );
+		$this->assertSame( $post->ID, $this->main->set_options_id_lang( $post->ID, $post ) );
+	}
+
+	/**
 	 * Test set_options_id_lang with already localized post_id.
 	 */
 	public function test_set_options_id_lang_with_already_localized() {
