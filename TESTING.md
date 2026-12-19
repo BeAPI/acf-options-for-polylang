@@ -594,8 +594,14 @@ public function test_requires_specific_condition() {
 
 The integration job in `.github/workflows/tests.yml` runs the three suites
 against WordPress 7.1.5 and 7.2 on PHP 8.4, 8.5 and 8.6. A separate wp-env
-job collects unit coverage. Coding standards run in `quality.yml`. Benchmarks
-are manual so shared CI runner load cannot turn timing noise into failures.
+job validates the Clover report and writes statement coverage to the GitHub
+Actions summary. The `unit-coverage` artifact contains the XML for five days.
+The reporting job checks Codecov's public repository list. If the repository
+is missing, it reports that in the summary. Once listed, the optional upload
+runs automatically with GitHub OIDC on same-repository runs.
+
+Coding standards and package checks run in `quality.yml`. Benchmarks are
+manual so shared CI runner load cannot turn timing noise into failures.
 
 ## Configuration Files
 

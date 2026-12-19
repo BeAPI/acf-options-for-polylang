@@ -61,6 +61,22 @@ jobs:
         run: |
           npx wp-env run tests-cli --env-cwd=wp-content/plugins/acf-options-for-polylang \
             ./vendor/bin/phpunit -- --testsuite unit --coverage-clover=coverage.xml
+      - name: Validate and summarize Clover coverage
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          import xml.etree.ElementTree as ET
+
+          totals = ET.parse("coverage.xml").find("./project/metrics")
+          covered = int(totals.attrib["coveredstatements"])
+          total = int(totals.attrib["statements"])
+          if not 0 < covered <= total:
+              raise SystemExit("Invalid or empty Clover statement coverage")
+          summary = f"Unit coverage — {covered}/{total} statements ({covered / total:.1%})"
+          print(summary)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as report:
+              print(summary, file=report)
+          PYTHON
       - uses: actions/upload-artifact@v4
         with:
           name: unit-coverage
@@ -68,7 +84,7 @@ jobs:
           if-no-files-found: error
           retention-days: 5
 
-  codecov:
+  coverage-report:
     needs: coverage
     runs-on: ubuntu-latest
     # Keep token issuance separate from the job running plugin and dependency code.
@@ -82,7 +98,20 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: unit-coverage
+      - name: Check whether Codecov lists the public repository
+        id: codecov
+        run: |
+          owner=${GITHUB_REPOSITORY%/*}
+          repo=${GITHUB_REPOSITORY#*/}
+          # If discovery is unavailable, still attempt the regular upload.
+          if curl -fsS --max-time 10 "https://api.codecov.io/api/v2/github/$owner/repos/?search=$repo" |
+             jq -e '.count == 0 and .results == []' >/dev/null; then
+            echo "listed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Codecov does not list $GITHUB_REPOSITORY. Coverage is available in the unit-coverage artifact."
+            echo "Codecov does not list this repository. The Clover report is available in the unit-coverage artifact." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: codecov/codecov-action@v5
+        if: steps.codecov.outputs.listed != 'false'
         with:
           # Fork PRs use Codecov's tokenless upload for public repositories.
           use_oidc: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
