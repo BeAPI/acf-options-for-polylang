@@ -1,0 +1,36 @@
+# Using ACF Options for Polylang
+
+[Overview](../README.md) · [Developer guide](integration.md) · [Support forum](https://wordpress.org/support/plugin/acf-options-for-polylang/)
+
+## Installation
+
+1. On WordPress 6.0+ with PHP 7.4+, activate [ACF PRO](https://www.advancedcustomfields.com/pro/) 5.6.0+ and [Polylang](https://wordpress.org/plugins/polylang/). Add your languages in Polylang.
+2. Check that you have an ACF options page with fields. Your theme or site administrator may already have set one up.
+3. Go to **Plugins → Add New Plugin**, search for **ACF Options for Polylang**, then install and activate it.
+
+Existing options stay available under **All languages**. This shared setting is separate from your site's default language. You can give the default language its own translation too.
+
+## Translate a field
+
+1. Choose **All languages** in the WordPress toolbar. Open your options page, enter a shared footer message and save.
+2. Switch to French in the toolbar. Check the language shown near the save button before editing.
+3. Enter a French message and save. Visit the French and English versions of your site.
+
+![Polylang language selection on an ACF options page](../.wordpress-org/screenshot-1.jpg)
+
+For example, if you only translate the message into French, visitors see the following values.
+
+| What you save | French site | English site |
+| --- | --- | --- |
+| **All languages** → Contact us | Contact us | Contact us |
+| **French** → Contactez-nous | Contactez-nous | Contact us |
+| **All languages** → Get in touch | Contactez-nous | Get in touch |
+
+To use the shared message again, clear the French text and save. The French editor can show a blank field while visitors see “Get in touch”. A saved zero or an unchecked true/false field counts as a value.
+
+## Troubleshooting
+
+- **No options page?** Check that an ACF options page exists, that fields are assigned to it and that your account can edit it.
+- **The wrong language changed?** Check the toolbar selection and reopen the page. A developer can also [keep a page shared](integration.md#keep-a-page-shared) across all languages.
+- **An empty translation shows no text on the site?** Check the value under **All languages** and ask whether your site [disables fallback](integration.md#configure-fallback).
+- **What happens if I deactivate the plugin?** ACF reads the shared settings again. The translations remain stored for reactivation.

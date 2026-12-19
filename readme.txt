@@ -1,163 +1,90 @@
-=== ACF Options For Polylang ===
+=== ACF Options for Polylang ===
 Contributors: momo360modena, BeAPI, maximeculea, NicolasKulka
-Author URI: https://beapi.fr
-Plugin URL: https://github.com/BeAPI/acf-options-for-polylang
 Donate link: https://www.paypal.me/BeAPI
-Requires at Least: 6.0
-Tested up to: 6.9
-Tags: acf, polylang, option, options, options page
+Tags: acf, polylang, options page, multilingual, translation
+Requires at least: 6.0
+Tested up to: 7.2
 Stable tag: 2.0.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Improves Polylang by adding per-language support for ACF options pages—each language can have its own option values.
+Translate ACF options pages with Polylang. Save shared settings once and override individual fields for each language.
 
 == Description ==
 
-Are you using Advanced Custom Fields for option pages and Polylang for your multilingual site?
+Give each language its own footer text, contact details or site notices. ACF Options for Polylang uses the language switcher in the WordPress toolbar to let you edit the same ACF options page in each language.
 
-Polylang does not natively support ACF Option Pages, so option values are shared across all languages. This plugin improves that: once activated, you can set different values per language. Values are stored per language in the database and the correct one is loaded according to the current Polylang language. If a value isn't set for a language, the "All languages" value is used by default.
+For example, save “Contact us” under **All languages** and “Contactez-nous” under **French**. French visitors see “Contactez-nous”. Other languages use “Contact us” until you add their translations.
 
-**Note:** On activation, existing option values become temporarily unavailable (but remain in the database); you can recover them by deactivating the plugin. To edit options for a language, use the Polylang language switcher in the admin bar before opening the options page.
+* Keep existing ACF options as shared values.
+* Translate only the fields that need to change.
+* Keep using your theme's existing ACF calls.
 
-Requirements: WordPress 6.0+, PHP 7.4–8.4, [Advanced Custom Fields](https://www.advancedcustomfields.com/pro) 5.6.0+, [Polylang](https://polylang.pro/) (tested up to 3.7.7).
+You need [Advanced Custom Fields PRO](https://www.advancedcustomfields.com/pro/) 5.6.0 or later with an options page and [Polylang](https://wordpress.org/plugins/polylang/) with languages configured. You enter translations yourself.
 
-For full documentation (usage, filters, API, excluding pages, default fallback, loading untranslated values), see the [project README on GitHub](https://github.com/BeAPI/acf-options-for-polylang#readme).
+See the [illustrated usage guide](https://github.com/BeAPI/acf-options-for-polylang/blob/master/docs/usage.md) or ask a question in the [support forum](https://wordpress.org/support/plugin/acf-options-for-polylang/).
 
 == Installation ==
 
-Activate and configure Polylang, then activate ACF Options For Polylang.
-
-= WordPress =
-
-* Install via the built-in plugin installer, then activate in the "Plugins" screen.
-* Or place the `acf-options-for-polylang` folder in `wp-content/mu-plugins`.
-
-= Composer =
-
-* `composer require wpackagist-plugin/acf-options-for-polylang`
+1. Install and activate ACF PRO and Polylang. Add your languages in Polylang.
+2. Check that your site has an ACF options page with a field group assigned to it.
+3. In **Plugins → Add New Plugin**, search for **ACF Options for Polylang**, then install and activate it.
+4. Choose **All languages** in the toolbar. Open your options page and save a shared value.
+5. Switch to a language, save a translation and check the result on the front end.
 
 == Frequently Asked Questions ==
 
-= Do I need to change my theme code to use this plugin? =
+= Where is the options page? =
 
-No. Use ACF's get_field() and the_field() as before with the options page ID (e.g. 'options'). The plugin handles language automatically.
+This plugin works with existing ACF options pages. The menu name and location depend on your site. If you cannot find the page, ask your administrator to check the page setup and your permissions.
 
-= What happens to my existing option values when I activate the plugin? =
+= Is All languages the same as my default language? =
 
-They become temporarily unavailable but remain in the database. You can recover them by deactivating the plugin. After activation, set or copy your values per language using the Polylang language switcher in the admin bar.
+No. Shared values apply across languages. Your default language can have its own translation just like any other language.
 
-= How can I query translated options with WPGraphQL? =
+= What happens to my existing settings? =
 
-The plugin adds no GraphQL fields automatically. Follow the [WPGraphQL example](https://github.com/BeAPI/acf-options-for-polylang#translated-options-with-wpgraphql) to register selected public fields and query them by language.
+Existing ACF options remain available under **All languages**. Deactivating the plugin makes ACF read the shared values again. Your translations remain in the database.
 
-= Where is the full documentation (filters, API, excluding pages)? =
+= Why is a field blank in the editor but filled on the site? =
 
-See the [README on GitHub](https://github.com/BeAPI/acf-options-for-polylang#readme).
+The editor shows the translation for the selected language. On the front end, an empty text field normally uses the shared text. To restore that behavior, clear the translated text and save. A saved zero or false value counts as a translation.
+
+= Do I need to change my theme? =
+
+No. Keep using ACF calls such as `get_field( 'footer_disclaimer', 'options' )`. For a custom options page, use its original `post_id` without a language suffix.
+
+= Can I keep one page shared or disable fallback? =
+
+Yes. Use `bea.aofp.excluded_post_ids` to share a page across languages or `bea.aofp.get_default` to disable fallback. The [developer guide](https://github.com/BeAPI/acf-options-for-polylang/blob/master/docs/integration.md) covers these filters, Composer installation and reading shared values explicitly.
+
+= How do I query translations with WPGraphQL? =
+
+The plugin registers no GraphQL fields automatically. Follow the [WPGraphQL example](https://github.com/BeAPI/acf-options-for-polylang/blob/master/docs/integration.md#translated-options-with-wpgraphql) to expose only fields that visitors may read.
+
+= How can I report a bug or contribute? =
+
+See the [contribution guide](https://github.com/BeAPI/acf-options-for-polylang/blob/master/.github/CONTRIBUTING.md) for issue reports, testing and pull requests.
 
 == Screenshots ==
 
-1. Use the Polylang language switcher in the admin bar to choose the language before editing ACF options.
+1. Choose a language in the WordPress toolbar before editing an ACF options page.
+
+== Changelog ==
+
+= 2.0.0 =
+* Requires WordPress 6.0 or later and PHP 7.4 or later.
+* Choose a Polylang attribute such as the language slug for option keys. The locale remains the default.
+* Read shared values explicitly with `bea_aofp_switch_to_untranslated()` and `bea_aofp_restore_current_lang()`.
+* Control fallback by field with `bea.aofp.get_default_enable`.
+
+= 1.1.12 =
+* Fixed unexpected plugin deactivation when visiting a site on a multisite network.
+
+See the [full changelog](https://github.com/BeAPI/acf-options-for-polylang/blob/master/CHANGELOG.md) for earlier releases.
 
 == Upgrade Notice ==
 
 = 2.0.0 =
-Breaking: requires PHP 7.4+ and WordPress 6.0+. See Changelog for full details.
-
-== Changelog ==
-
-= 2.0.0 - 16 February 2025 =
-
-**Breaking Changes**
-* Minimum PHP version raised from 5.6 to 7.4
-* Minimum WordPress version raised from 4.7 to 6.0
-
-**New Features**
-* Configurable Polylang language attribute for option key suffix: constant BEA_ACF_OPTIONS_FOR_POLYLANG_LANG_ATTRIBUTE, helper Helpers::get_lang_attribute(), and filter bea.aofp.lang_attribute allow using slug (or other Polylang fields) instead of default locale
-* Added comprehensive unit testing suite with PHPUnit (41 test methods)
-* Added wp-env configuration for Docker-based testing environment
-* Added GitHub Actions CI/CD workflows for automated testing
-* Test coverage across PHP 7.4-8.4 and WordPress 6.0-6.9
-* Added TESTING.md documentation for developers
-
-**Improvements**
-* Updated all development dependencies to latest versions
-* WordPress Coding Standards 3.1 (WP 6.0+ support)
-* PHPUnit 9.6/10.0/11.0 multi-version support
-* Enforced modern short array syntax []
-* Updated plugin header with all standard WordPress fields
-* Updated copyright to 2025
-* Removed custom PHP version check and compat.php; PHP requirement is now enforced by WordPress Requires PHP header
-
-**Documentation**
-* Documented language attribute override (constant and filter) in README
-
-**Code Quality**
-* 100% compliance with WordPress Coding Standards
-* Automated testing on 66 PHP/WordPress combinations
-* Code coverage reporting with Codecov
-* Automated code quality checks
-
-= 1.1.12 – 26 March 2025 =
-– FIX: Resolved an issue where the plugin would sometimes deactivate randomly on multisite installations when visiting a site.
-
-= 1.1.11 – 27 July 2023
-– Tested up on WP 6.2
-
-= 1.1.10 – 1 Sept 2021
-– FIX: WordPress.org version generation
-
-= 1.1.9 – 1 Sept 2021
-– FIX: ACF 5.6.0 version check
-– FEATURE: Add new filter bea.aofp.excluded_post_ids to skip page ids
-
-
-= 1.1.8 – 27 March 2021
-– FIX : Rest API returns now the right value
-– FIX : Ajax requests where not localized
-– FIX : Compatibility with new versions of ACF
-
-= 1.1.7 – 07 May 2019 =
-– Feature: Add a context-sensitive help to the user on ACF options page (tired of updating the generic options …)
-– Improve: object detection from ACF with get_field()
-– Feature: Add translation POT and french translation
-– FEATURE [#31](https://github.com/BeAPI/acf-options-for-polylang/issues/31): Brand for wp.org
-– Test: Test up on WP 5.2
-– FIX [#41](https://github.com/BeAPI/acf-options-for-polylang/issues/41): fix bug with all language failback and repeater
-
-= 1.1.6 – 19 Mar 2019 =
-– FIX [#32](https://github.com/BeAPI/acf-options-for-polylang/issues/32) & [#40](https://github.com/BeAPI/acf-options-for-polylang/issues/40) : fix `get_field()` if an object is provided (WP Term, WP Post, WP Comment)
-
-= 1.1.5 – 11 Dec 2018 =
-– FIX wrong constant
-
-= 1.1.4 – 13 Nov 2018 =
-– Refactor by adding the Helpers class
-– FEATURE [#26](https://github.com/BeAPI/acf-options-for-polylang/issues/26) : allow to precise to show or hide default values for a specific option page
-– FEATURE [#21](https://github.com/BeAPI/acf-options-for-polylang/pull/21) : handle custom option id
-
-= 1.1.3 – 2 Aug 2018 =
-– FEATURE [#23](https://github.com/BeAPI/acf-options-for-polylang/pull/23) : requirement to php5.6 whereas namespace are 5.3
-
-= 1.1.2 – 31 Jul 2018 =
-– FIX [#22](https://github.com/BeAPI/acf-options-for-polylang/pull/22) : error with repeater fields default values
-
-= 1.1.1 – 9 Mai 2018 =
-– FIX [#15](https://github.com/BeAPI/acf-options-for-polylang/issues/15) : way requirements are checked to trigger on front / admin
-
-= 1.1.0 – Mar 2018 =
-– True (complet) plugin.
-– Add check for ACF 5.6.
-
-= 1.0.2 – 23 Dec 2017 =
-– Refactor and reformat.
-– Handle all options page and custom post_id.
-– Now load only if ACF & Polylang are activated.
-– Load later at plugins loaded.
-
-= 1.0.1 – 19 Sep 2016 =
-– Plugin update.
-
-= 1.0.0 – 8 Mar 2016 =
-– Init plugin.
+Check that your site runs WordPress 6.0 or later and PHP 7.4 or later before updating. Keep the default locale suffix to reuse existing translations.
