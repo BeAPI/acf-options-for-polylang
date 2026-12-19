@@ -21,17 +21,33 @@ jobs:
         wordpress: ['7.1.5', '7.2']
     name: PHP ${{ matrix.php }} - WP ${{ matrix.wordpress }}
     env:
-      PHP_VERSION: ${{ matrix.php }}
-      WP_VERSION: ${{ matrix.wordpress }}
+      WP_ENV_PHP_VERSION: ${{ matrix.php }}
+      WP_ENV_CORE: WordPress/WordPress#${{ matrix.wordpress }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - run: composer install --prefer-dist --no-progress
       - run: npm install
       - run: npx playwright install --with-deps chromium
       - run: npm run test:up
-      - run: npm run test:unit:stack
+      - name: Verify the selected runtime and fixtures
+        run: |
+          npx wp-env run tests-cli wp eval '
+            global $wp_version;
+            printf("WordPress %s | PHP %s | ACF %s | Polylang %s | WPGraphQL %s\n",
+              $wp_version, PHP_VERSION, acf()->version, POLYLANG_VERSION, WPGRAPHQL_VERSION);
+            if ($wp_version !== "${{ matrix.wordpress }}" || PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION !== "${{ matrix.php }}" ||
+                !function_exists("bea_aofp_switch_to_untranslated") ||
+                !PLL()->model->get_language("fr") || !PLL()->model->get_language("en")) {
+              WP_CLI::error("Incorrect runtime or fixtures");
+            }'
+      - run: npm run test:unit
       - run: npm run test:functional
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
@@ -44,6 +60,9 @@ jobs:
         run: npm run test:down
 
   coverage:
+    env:
+      WP_ENV_PHP_VERSION: "8.3"
+      WP_ENV_CORE: WordPress/WordPress
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,8 +78,7 @@ jobs:
       - run: npm run wp-env:start -- --xdebug=coverage
       - name: Generate unit coverage in wp-env
         run: |
-          npx wp-env run tests-cli --env-cwd=wp-content/plugins/acf-options-for-polylang \
-            ./vendor/bin/phpunit -- --testsuite unit --coverage-clover=coverage.xml
+          npm run test:unit -- --coverage-clover=coverage.xml
       - name: Validate and summarize Clover coverage
         run: |
           python3 - <<'PYTHON'

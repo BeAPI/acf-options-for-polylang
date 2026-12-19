@@ -9,7 +9,7 @@ module.exports = defineConfig({
 	timeout: 60000,
 	workers: 1, // The language preference is stored on the shared admin account.
 	use: {
-		baseURL: 'http://127.0.0.1:8891',
+		baseURL: `http://localhost:${process.env.WP_ENV_TESTS_PORT || 8889}`,
 		launchOptions: { executablePath: process.env.CHROMIUM_PATH },
 		trace: 'retain-on-failure',
 		screenshot: 'only-on-failure',

@@ -30,6 +30,6 @@
 		</testsuite>
 	</testsuites>
 	<php>
-		<env name="WORDPRESS_TABLE_PREFIX" value="wp_"/>
+		<env name="WORDPRESS_TABLE_PREFIX" value="wptests_" force="true"/>
 	</php>
 </phpunit>
