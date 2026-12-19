@@ -1,23 +1,23 @@
 ## ADDED Requirements
 
-### Requirement: C1 — Lecture commune explicite
-Le plugin SHALL permettre une lecture commune indépendante du repli automatique, sans changer la langue du site.
+### Requirement: C1 — Explicit shared reads
+The plugin SHALL allow shared reads independently of automatic fallback without changing the site language.
 
-#### Scenario: Même requête avec cache
-- **WHEN** le titre anglais « Hello » a déjà été lu, le repli est désactivé et le thème appelle `bea_aofp_switch_to_untranslated()` puis `bea_aofp_restore_current_lang()` autour d’une lecture du titre
-- **THEN** la lecture intermédiaire donne « Commun », la suivante « Hello » sans purge manuelle et Polylang reste en anglais
+#### Scenario: Cached reads in one request
+- **WHEN** the English title “Hello” has already been read, fallback is disabled and the theme wraps another title read in `bea_aofp_switch_to_untranslated()` and `bea_aofp_restore_current_lang()`
+- **THEN** the wrapped read returns “Shared”, the next read returns “Hello” without a manual cache reset and Polylang stays in English.
 
-#### Scenario: Commun absent
-- **WHEN** le contexte commun est ouvert alors que seule une traduction anglaise existe et que le champ n’a aucun défaut
-- **THEN** la lecture reste vide
+#### Scenario: Missing shared value
+- **WHEN** only the English translation exists, the field has no default and the theme opens the shared context
+- **THEN** the shared read returns an empty value.
 
-### Requirement: C2 — Imbrication
-Le plugin SHALL restaurer un seul niveau par appel, y compris pour les sous-champs et relations.
+### Requirement: C2 — Nested contexts
+The plugin SHALL restore one level per call, including for subfields and relationships.
 
-#### Scenario: Deux ouvertures successives
-- **WHEN** un répéteur de `theme-general-settings` contient A→12 en commun et B→15 en anglais et le thème ouvre deux contextes communs puis les ferme un par un
-- **THEN** les lectures complètes après chaque opération donnent A→12, A→12, A→12 puis B→15, libellé et objet lié compris
+#### Scenario: Two consecutive switches
+- **WHEN** a repeater on `theme-general-settings` contains A → 12 in All languages and B → 15 in English, and the theme opens two shared contexts and restores them one at a time
+- **THEN** complete reads after each operation return A → 12, A → 12, A → 12 and finally B → 15, including the label and related object.
 
-#### Scenario: Restauration surnuméraire
-- **WHEN** le thème appelle la restauration sans ouverture en anglais
-- **THEN** la lecture reste B→15 sans erreur
+#### Scenario: Extra restore
+- **WHEN** the theme calls restore in English without a preceding switch
+- **THEN** the read still returns B → 15 without an error.

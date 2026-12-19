@@ -1,47 +1,47 @@
 ## ADDED Requirements
 
-### Requirement: G1 — Aucun champ GraphQL automatique
-Le plugin SHALL laisser le schéma WPGraphQL inchangé. La publication relève du site. L’exemple facultatif SHALL limiter les lectures anonymes aux champs explicitement listés et exclure les mots de passe et autres secrets.
+### Requirement: G1 — No automatic GraphQL fields
+The plugin SHALL leave the WPGraphQL schema unchanged. The site controls publication. The optional example SHALL restrict anonymous reads to explicitly listed fields and exclude passwords and other secrets.
 
-#### Scenario: Plugin seul avec WPGraphQL
-- **WHEN** le site active WPGraphQL et le plugin avec un groupe ACF nommé `themeSettings`, sans intégration fournie par le site
-- **THEN** le plugin ne crée ni `themeSettings` ni `publicSiteTitle`, même si le groupe possède un nom GraphQL
+#### Scenario: Plugin and WPGraphQL alone
+- **WHEN** a site activates WPGraphQL and the plugin with an ACF group named `themeSettings` and no site-specific integration
+- **THEN** the plugin creates neither `themeSettings` nor `publicSiteTitle`, even if the group has a GraphQL name.
 
-#### Scenario: Exemple activé sur le site de tests
-- **WHEN** le site charge `tests/mu-plugins/public-options.php` avec sa liste d’origine
-- **THEN** l’exemple ajoute uniquement `publicSiteTitle` et `publicSiteDescription` de type String et `publicFeatureEnabled` de type Boolean à RootQuery. Aucun groupe, courriel ou mot de passe n’est publié par l’exemple
+#### Scenario: Example enabled on the test site
+- **WHEN** the site loads `tests/mu-plugins/public-options.php` with its original field list
+- **THEN** the example adds only `publicSiteTitle` and `publicSiteDescription` as String fields and `publicFeatureEnabled` as a Boolean field on RootQuery. It publishes no groups, email addresses or passwords.
 
-#### Scenario: Retrait de l’intégration automatique
-- **WHEN** un site utilisait le groupe automatique de la PR #103 et installe la version sans cette intégration, sans autre fournisseur de ce groupe
-- **THEN** la requête sur `themeSettings` échoue à la validation du schéma et les traductions restent lisibles via ACF
+#### Scenario: Removal of automatic integration
+- **WHEN** a site that used the automatic group from PR #103 upgrades to a version without that integration and no other provider registers the group
+- **THEN** a query for `themeSettings` fails schema validation and ACF can still read the translations.
 
-### Requirement: G2 — Résolution dans l’exemple facultatif
-L’exemple du site SHALL exiger un slug Polylang, lire uniquement le champ demandé de `theme-general-settings` selon les règles publiques F1 à F3 et restaurer la langue précédente après chaque lecture.
+### Requirement: G2 — Resolution in the optional example
+The site example SHALL require a Polylang slug, read only the requested field from `theme-general-settings` under public read rules F1 through F3 and restore the previous language after each read.
 
-#### Scenario: Alias indépendants
-- **WHEN** une requête lit `publicSiteTitle` avec `language` égal à `FR`, puis `en`, puis `fr`, avec « Bonjour » en français, aucune traduction anglaise et « Welcome » en commun
-- **THEN** les réponses sont « Bonjour », « Welcome », « Bonjour » et la langue initiale est rétablie
+#### Scenario: Independent aliases
+- **WHEN** one query reads `publicSiteTitle` with `language` set to `FR`, then `en`, then `fr`, with “FR title” in French, no English translation and “Welcome” shared
+- **THEN** the responses are “FR title”, “Welcome” and “FR title”, and the original language is restored.
 
-#### Scenario: Langue absente ou nulle
-- **WHEN** la requête omet `language` ou passe null
-- **THEN** la validation GraphQL refuse la requête car l’argument est de type String!
+#### Scenario: Missing or null language
+- **WHEN** a query omits `language` or passes null
+- **THEN** GraphQL validation rejects the query because the argument has type `String!`.
 
-#### Scenario: Slug inconnu
-- **WHEN** une requête fournit un slug inexistant alors qu’une valeur commune est disponible
-- **THEN** le champ renvoie null sans lire la valeur commune ni changer la langue courante
+#### Scenario: Unknown slug
+- **WHEN** a query supplies an unknown slug while a shared value is available
+- **THEN** the field returns null without reading the shared value or changing the current language.
 
-#### Scenario: Échec de lecture
-- **WHEN** la lecture ACF lève une exception après le changement de langue
-- **THEN** la langue qui précédait la résolution est rétablie, y compris si aucune langue n’était sélectionnée
+#### Scenario: Read failure
+- **WHEN** ACF throws an exception after the language switch
+- **THEN** the resolver restores the previous language, including the case where no language was selected.
 
-#### Scenario: Types stricts
-- **WHEN** le titre vaut le texte `"0"`, la fonctionnalité vaut faux et ACF renvoie un tableau inattendu pour la description
-- **THEN** les champs renvoient respectivement `"0"`, `false` et `null`
+#### Scenario: Strict types
+- **WHEN** the title is the text `"0"`, the feature is false and ACF unexpectedly returns an array for the description
+- **THEN** the fields return `"0"`, `false` and `null` respectively.
 
-#### Scenario: Effacement classique
-- **WHEN** la description anglaise est vidée sans choix F5 et le commun vaut « Welcome »
-- **THEN** `publicSiteDescription(language: "en")` et le site anglais restituent « Welcome »
+#### Scenario: Clearing a field under existing behavior
+- **WHEN** the English description is cleared without an F5 choice and the shared value is “Welcome”
+- **THEN** `publicSiteDescription(language: "en")` and the English site both return “Welcome”.
 
-#### Scenario: Texte volontairement vide selon la cible F2
-- **WHEN** la description anglaise a été vidée après sélection de « Personnaliser » et le commun vaut « Welcome »
-- **THEN** `publicSiteDescription(language: "en")` renvoie une chaîne vide comme le site anglais, tandis qu’une langue sans traduction reçoit « Welcome »
+#### Scenario: Intentionally empty text under the proposed F2 behavior
+- **WHEN** the English description is cleared after selecting “Customize” and the shared value is “Welcome”
+- **THEN** `publicSiteDescription(language: "en")` returns an empty string, matching the English site, while a language without a translation receives “Welcome”.

@@ -1,14 +1,14 @@
-## 1. Établir le contrat
+## 1. Define the contract
 
-- [x] 1.1 Comparer la documentation utilisateur, le changelog et les points d’entrée PHP.
-- [x] 1.2 Rédiger les scénarios et identifier les assertions insuffisantes ou contradictoires.
-- [x] 1.3 Obtenir la validation métier de chaque lot et consigner les réserves.
-- [x] 1.4 Actualiser L3 et G1–G2 après les merges #108 à #110 et revoir les références aux tests.
-- [x] 1.5 Valider L6 et comparer les lectures HTTP avec Polylang gratuit et Pro sur des tables isolées.
-- [ ] 1.6 Publier uniquement les exigences acceptées comme référence.
+- [x] 1.1 Compare the user documentation, changelog and PHP entry points.
+- [x] 1.2 Write scenarios and identify weak or contradictory assertions.
+- [x] 1.3 Obtain product approval for each capability and record outstanding concerns.
+- [x] 1.4 Update L3 and G1–G2 after PRs #108 through #110 and review test references.
+- [x] 1.5 Approve L6 and compare HTTP reads with Polylang Free and Pro using isolated tables.
+- [ ] 1.6 Publish only approved requirements as the reference specification.
 
-## 2. Suites à planifier séparément après validation
+## 2. Follow-up work after approval
 
-- [ ] 2.1 Aligner README et FAQ, documenter le maintien du repli historique et le choix explicite facultatif.
-- [x] 2.2 Conserver les tests de repli historique, vérifier la lecture de données existantes, renforcer les assertions et automatiser les contrôles REST et GraphQL.
-- [ ] 2.3 Implémenter F5 et le vide explicite, puis vérifier le parcours éditeur, les lectures PHP et le schéma WPGraphQL sans exemple puis avec le module facultatif sous wp-env.
+- [ ] 2.1 Align the README and FAQ and document legacy fallback and the optional explicit choice.
+- [x] 2.2 Retain legacy fallback tests, verify existing data, strengthen assertions and automate REST and GraphQL checks.
+- [ ] 2.3 Implement F5 and intentionally empty values, then verify the editor workflow, PHP reads and the WPGraphQL schema in wp-env with and without the optional example.

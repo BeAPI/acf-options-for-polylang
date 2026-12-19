@@ -1,67 +1,61 @@
 ## Context
 
-Lecture statique de master à `f7bed6f`. La documentation définit les promesses publiques. Le code renseigne les cas qu’elle ne décrit pas. Un test existant ne vaut pas décision produit.
+This review uses `master` at `f7bed6f`. User documentation defines the public behavior. The implementation provides evidence for undocumented cases. Existing tests alone cannot settle product decisions.
 
-| Lot | Sources du dépôt | Écart ou limite |
+| Capability | Repository sources | Findings and limits |
 | --- | --- | --- |
-| L | README « How does it work? », exclusions et suffixes, FAQ de readme.txt, classes/requirements.php, admin.php et helpers.php | La FAQ annonce une indisponibilité générale. Le code lit la clé commune sans migration. Helpers::is_option_page accepte aussi toute chaîne contenant « option ». L3 maintient cette compatibilité. |
-| F | README « Default Values », CHANGELOG sur default_value et AJAX, Main::get_default_value et get_default_reference | Le code rejette le texte vide et certaines listes stockées. F2 maintient ce repli sauf personnalisation explicite. Une référence ACF identifie le champ, elle ne prouve pas une saisie locale. |
-| C | README « Loading untranslated », functions.php et classes/main.php | L’API documente la lecture. Aucune promesse sur les écritures pendant une bascule. |
-| G | README « Translated options with WPGraphQL », readme.txt, démarrage du plugin et tests/mu-plugins/public-options.php | #110 supprime l’intégration automatique. Le site choisit les champs publics et doit écarter les secrets. Le plugin ne contrôle pas les listes écrites par des tiers. |
+| L | README sections on behavior, exclusions and suffixes, the FAQ in `readme.txt`, and `classes/requirements.php`, `classes/admin.php` and `classes/helpers.php` | The FAQ says existing values become unavailable. The code reads compatible unsuffixed keys without migration. L3 also preserves the legacy behavior of `Helpers::is_option_page` for IDs containing `option`. |
+| F | README section on default values, CHANGELOG entries on `default_value` and AJAX, `Main::get_default_value` and `Main::get_default_reference` | Empty text and some stored lists trigger fallback. F2 preserves this behavior until an explicit choice is saved. An ACF reference identifies the field but cannot establish whether an editor entered a local value. |
+| C | README section on untranslated reads, `functions.php` and `classes/main.php` | The API documents reads. Writes during a context switch are outside the contract. |
+| G | README section on WPGraphQL, `readme.txt`, plugin initialization and `tests/mu-plugins/public-options.php` | PR #110 removed automatic registration. Sites choose public fields and must exclude secrets. The plugin cannot enforce third-party field lists. |
 
-## Évolution de master
+## Changes on master
 
-- **#108** corrige la confusion entre identifiants d’articles et pages d’options sous PHP 7.4. Les tests de tests/Test_Main.php:195 et tests/Test_Helpers.php:138 couvrent respectivement la conservation de l’entier et la reconnaissance d’une chaîne numérique enregistrée. Ce dernier contrôle porte sur la détection seule.
-- **#109** remplace la pile Compose dédiée par wp-env. Suivre TESTING.md pour les suites PHPUnit et Playwright. Cette migration ne change aucune règle de lecture.
-- **#110** réserve l’exemple GraphQL au site wp-env de tests via .wp-env.json. Vérifier G1 également sans ce module sur le site de développement. G2 décrit uniquement l’exemple. La parité avec F2 reste une cible car le résolveur délègue à ACF et le repli sur texte vide subsiste.
-- Les règles de repli, le contexte commun et le formulaire du plugin restent inchangés. L’aperçu et le choix d’héritage F5 restent à développer.
+- **#108** fixes confusion between post IDs and options pages on PHP 7.4. At the baseline, `tests/Test_Main.php:195` checks that integers stay intact and `tests/Test_Helpers.php:138` checks detection of a registered numeric string. The second test covers detection only.
+- **#109** replaces the dedicated Compose setup with wp-env. See [TESTING.md](../../../TESTING.md) for PHPUnit and Playwright instructions. Read behavior is unchanged.
+- **#110** uses `.wp-env.json` to load the GraphQL example only on the tests site. Check G1 on the development site without the example as well. G2 covers only the example. Its resolver delegates to ACF, so intentionally empty values depend on the future F2 behavior.
+- These changes preserve fallback, shared reads and the current editor form. The F5 preview and inheritance controls still require implementation.
 
 ## Goals / Non-Goals
 
-Fixer les résultats visibles en lecture et édition. Les requêtes SQL, le nombre de hooks et la stratégie de cache ne définissent pas le métier. Le contrat ne crée aucun endpoint REST et ne promet aucune migration lors d’un changement d’attribut de langue.
+Define what editors and readers observe. SQL queries, hook counts and caching strategies are implementation details. The contract adds no REST endpoints and promises no automatic migration when the language attribute changes.
 
 ## Decisions
 
-Une valeur commune est celle du même champ et du même identifiant de page sans suffixe. La langue principale reste traduisible. Si la traduction manque et que le repli est désactivé, ACF garde son propre comportement, y compris son défaut éventuel.
+The shared value belongs to the same field on the unsuffixed page ID. The primary language keeps its own translation. When a translation is missing and fallback is disabled, ACF retains its native behavior, including any field default.
 
-| État anglais | Commun | Lecture anglaise | Après modification du commun en « B » |
+| English field state | Shared value | English read | After the shared value changes to B |
 | --- | --- | --- | --- |
-| Absent | A | A | B |
-| Vide historique ou effacement classique | A | A | B |
-| Vide explicitement personnalisé | A | chaîne vide | chaîne vide |
-| Traduit | A | Hello | Hello |
+| Missing | A | A | B |
+| Legacy empty value or ordinary clearing | A | A | B |
+| Intentionally empty after customization | A | Empty string | Empty string |
+| Translated | A | Hello | Hello |
 
 ## Risks / Trade-offs
 
-ACF peut renvoyer le même résultat pour un champ absent et un champ vidé. Conserver l’intention de l’éditeur au moment de la saisie est nécessaire. Le format de stockage reste à concevoir. Pour les sites passés par la PR #103, inventorier les anciennes requêtes et les valeurs potentiellement publiées, puis renouveler les secrets exposés le cas échéant.
+ACF can return the same result for a missing field and a cleared field. The editor’s choice must be captured at save time. The storage format remains undecided. Sites that used PR #103 should inventory previous queries and potentially exposed values and rotate any exposed credentials.
 
-## Relecture des tests à f7bed6f
+## Test review at f7bed6f
 
-Les numéros de ligne et les constats ci-dessous décrivent la suite avant correction. Les contrôles actuels sont décrits dans [TESTING.md](../../../TESTING.md).
+Line numbers and findings refer to the suite before the corrections. See [TESTING.md](../../../TESTING.md) for current checks.
 
-| Emplacement | Pourquoi le test ne suffit pas | Vérification métier |
+| Location | Finding | Behavior to verify |
 | --- | --- | --- |
-| tests/Test_Main.php:165–176 | Une chaîne quelconque ou null suffit, même sans retrouver la référence. | F1, préparer une relation commune et vérifier l’objet 42. |
-| tests/Test_Main.php:442–461 | Le test passe directement « options » sans suffixe au lieu de lire la traduction française. | F1 et F2, comparer champ absent et saisie vide sur une vraie page localisée. |
-| tests/Test_Main.php:548–602 | Un résultat différent du tableau initial, null ou une chaîne, ou un résultat vide peuvent suffire selon le test. | F2 et F4, comparer les identifiants et l’ordre avec un commun non vide. |
-| tests/Test_Helpers.php:36–46 | Deux sorties opposées acceptées pour le même appel. | L4, fixer explicitement la langue puis vérifier une seule clé. |
-| tests/functional/OptionsTest.php:79 et tests/e2e/options.spec.js:60,110 | Ces tests protègent le repli historique après effacement. Les conserver tels quels. | Ajouter des cas distincts avec personnalisation explicite sur le site et dans GraphQL. |
-| tests/e2e/options.spec.js:102–159 | La suite vérifie le rejet de themeSettings, les alias, le slug inconnu et les valeurs fausses. Ces alias explicites ne prouvent pas la restauration de la langue. | Vérifier le schéma sans exemple, l’argument manquant, le type inattendu et la restauration après exception. |
+| `tests/Test_Main.php:165–176` | Any string or null could pass without finding the field reference. | F1. Prepare a shared relationship and check the object for post 42. |
+| `tests/Test_Main.php:442–461` | The test passed the unsuffixed `options` ID directly, bypassing the French translation. | F1 and F2. Compare missing and empty entries on a localized page. |
+| `tests/Test_Main.php:548–602` | Depending on the test, any different array, null, a string or an empty result could pass. | F2 and F4. Verify IDs and ordering against populated shared data. |
+| `tests/Test_Helpers.php:36–46` | The same call accepted two incompatible results. | L4. Set the language explicitly and assert one exact key. |
+| `tests/functional/OptionsTest.php:79` and `tests/e2e/options.spec.js:60,110` | These tests protect legacy fallback after clearing. Keep that coverage. | Add separate cases for explicit customization on the site and in GraphQL. |
+| `tests/e2e/options.spec.js:102–159` | The suite checked rejection of `themeSettings`, aliases, unknown slugs and false values. Explicit aliases alone cannot prove language restoration. | Check the schema without the example, missing arguments, unexpected types and restoration after exceptions. |
 
-Conserver comme points de départ les tests fonctionnels distinguant faux et absence, la suppression via delete_field et la restauration imbriquée. Cette revue ciblée ne conclut pas sur le taux de réussite de la suite.
+Retain the functional checks for false versus missing values, deletion via `delete_field()` and nested restoration. This focused review did not measure the suite’s pass rate.
 
-## Rétrocompatibilité et vérifications restantes
+## Backward compatibility
 
-- Pour les installations existantes, une chaîne vide stockée ne suffit pas à prouver l’intention. Décision validée, conserver le rendu historique jusqu’au premier choix explicite enregistré pour ce champ, cette page et cette langue. Aucune migration automatique. Préserver les valeurs faux et zéro enregistrées.
-- Conserver la sélection de langue REST existante. Il reste à la caractériser sur une requête réelle avant toute modification. À f7bed6f, le test tests/Test_Main.php:136 définissait lui-même REST_API et appelle une méthode interne. Il ne démontre pas la langue obtenue par une requête HTTP réelle.
+A stored empty string cannot establish the editor’s intent. Preserve existing output until the first explicit choice is saved for that field, page and language. Do not migrate data automatically. Preserve stored false and zero values.
 
-### Convention REST proposée (L6)
+## REST language selection (L6)
 
-La [documentation Polylang Pro](https://polylang.pro/documentation/support/developers/rest-api/) définit `lang` pour les articles et termes. Son application aux options ACF est une proposition du projet. Ne pas déduire qu’une route personnalisée ou Polylang gratuit fournit cette résolution. La configuration wp-env actuelle utilise Polylang gratuit.
+The [Polylang Pro documentation](https://polylang.pro/documentation/support/developers/rest-api/) defines `lang` for posts and terms. L6 covers option reads in the context Polylang resolves for each request. The route controls filtering of the posts collection. The [HTTP checks on both editions](rest-verification.md) confirmed this behavior. The wp-env configuration uses Polylang Free.
 
-Dans classes/main.php, `set_current_site_lang()` utilise la langue Polylang si disponible et si `REST_API` est indéfinie, sinon la locale WordPress. Cette méthode ne lit pas directement `lang`. Vérifier une route témoin qui appelle `get_field()` avec des titres FR, EN et commun distincts, avec et sans paramètre. Vérifier séparément le contexte fourni par Polylang Pro et le comportement historique sans cette extension. Limiter la proposition aux lectures.
-- L6 est validée. Les lectures REST ont été [vérifiées sur les deux éditions](rest-verification.md). La langue des options suit le contexte Polylang. Le filtrage de la collection des articles reste du ressort de la route.
-
-### Portée du test REST existant
-
-À f7bed6f, le test tests/Test_Main.php:136 définissait lui-même `REST_API`. Pendant les lectures HTTP observées, WordPress définit `REST_REQUEST` et `REST_API` reste absente. La méthode `Main::set_current_site_lang()` suit donc Polylang. Conserver la distinction entre la branche de compatibilité testée et le parcours HTTP réel. Remplacer mécaniquement la constante risquerait de forcer la locale WordPress au lieu de respecter la langue demandée.
+At the baseline, `tests/Test_Main.php:136` defined `REST_API` itself and invoked an internal method. During actual HTTP reads WordPress defined `REST_REQUEST` and left `REST_API` undefined. In `classes/main.php`, `Main::set_current_site_lang()` follows Polylang when available and `REST_API` is undefined. Otherwise it returns the WordPress locale. It does not parse `lang` directly. Substituting the constant could force the WordPress locale and override the requested language.

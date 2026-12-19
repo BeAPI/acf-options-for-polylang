@@ -1,33 +1,33 @@
 ## Why
 
-Une suite verte peut accepter une mauvaise valeur ou imposer une règle que le produit ne souhaite plus. **Les quatre lots sont validés comme base de travail métier.** Les 15 exigences et 58 scénarios décrivent la cible. Les détails déduits du code restent soumis à revue. Référence actualisée sur `master` à `f7bed6f` (PR #108, #109 et #110).
+A passing test may accept an incorrect value or enforce an outdated rule. The four capabilities below form the approved basis for the plugin’s behavior. Their 15 requirements and 58 scenarios describe the intended behavior. Details inferred from code remain subject to review. The baseline is `master` at `f7bed6f`, including PRs #108, #109 and #110.
 
 ## What Changes
 
-| Lot à relire | Résultat attendu | Statut |
+| Capability | Expected behavior | Review status |
 | --- | --- | --- |
-| [L — Options localisées](specs/localized-options/spec.md) | Chaque langue, y compris la principale, possède sa saisie. Les pages exclues restent partagées. | Validé, dont [L6 vérifiée en HTTP](rest-verification.md) |
-| [F — Héritage](specs/option-fallback/spec.md) | Le vide historique hérite toujours si le repli est actif. « Personnaliser » permet de conserver un vide explicite. | Validé, un choix par champ ou répéteur entier |
-| [C — Contexte commun](specs/untranslated-context/spec.md) | Le thème lit temporairement les valeurs communes puis retrouve sa langue, même après deux bascules. | Validé |
-| [G — WPGraphQL](specs/graphql-options/spec.md) | Le plugin ne publie aucun champ. Le site peut ajouter une liste explicite de champs publics sans secrets. | Visibilité et parité validées |
+| [L — Localized options](specs/localized-options/spec.md) | Every language, including the primary language, has its own entries. Excluded pages remain shared. | Approved, including [L6 HTTP verification](rest-verification.md) |
+| [F — Fallback](specs/option-fallback/spec.md) | Legacy empty values inherit when fallback is enabled. “Customize” allows intentionally empty values. | Approved per field or entire repeater |
+| [C — Shared context](specs/untranslated-context/spec.md) | A theme can temporarily read shared values and return to the original language, including after nested switches. | Approved |
+| [G — WPGraphQL](specs/graphql-options/spec.md) | The plugin publishes no fields. Sites may explicitly list public fields and must exclude secrets. | Visibility and parity with public reads approved |
 
-Dans la cible F5, encore à implémenter, « Utiliser la valeur commune » affiche un aperçu en lecture seule. Le retour à ce mode supprime la traduction uniquement à l’enregistrement. « Personnaliser » permet de conserver une valeur volontairement vide.
+F5 describes a future editor control. “Use shared value” shows a read-only preview. Switching back to this mode deletes the translation only when the editor saves. “Customize” lets the editor preserve an intentionally empty value.
 
-**Rétrocompatibilité.** À configuration et données inchangées, la mise à jour conserve le rendu et les clés existantes. F5 est une évolution facultative. Les formulaires et appels ACF existants conservent leurs effets sans choix explicite. Le retrait des champs GraphQL automatiques est déjà effectif sur master. Les utilisateurs de la PR #103 doivent adapter leurs requêtes. La présente proposition ne modifie aucun comportement en production.
+**Backward compatibility.** With unchanged settings and data, upgrades preserve existing output and storage keys. F5 is optional. Existing forms and ACF calls retain their behavior without an explicit choice. The automatic GraphQL fields have already been removed from master. Sites that used PR #103 need to update their queries.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `localized-options` — périmètre, édition et identifiants.
-- `option-fallback` — résolution publique et héritage.
-- `untranslated-context` — lectures communes imbriquées.
-- `graphql-options` — visibilité et langue des données accessibles par WPGraphQL.
+- `localized-options` covers scope, editing and identifiers.
+- `option-fallback` defines public reads and inheritance.
+- `untranslated-context` covers nested shared reads.
+- `graphql-options` defines visibility and language selection in the optional WPGraphQL example.
 
 ### Modified Capabilities
 
-Aucune spécification antérieure dans le dépôt.
+The repository had no previous OpenSpec specifications.
 
 ## Impact
 
-Voir [les preuves, écarts et tests à revoir](design.md) et [les suites proposées](tasks.md). Les documents de travail sont exclus des archives de distribution. La suite de tests et sa configuration évoluent sans changement du code métier. Voir [le guide des tests](../../../TESTING.md).
+See the [design and test review](design.md), [task list](tasks.md) and [testing guide](../../../TESTING.md). Distribution archives exclude OpenSpec files. The changes affect documentation, tests and test configuration only. Production behavior remains unchanged.

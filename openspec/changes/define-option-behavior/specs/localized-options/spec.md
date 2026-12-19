@@ -1,99 +1,99 @@
 ## ADDED Requirements
 
-### Requirement: L1 — Prérequis
-Le plugin SHALL signaler une dépendance manquante en administration et suspendre la localisation.
+### Requirement: L1 — Dependencies
+The plugin SHALL notify administrators of missing or unsupported dependencies and suspend localization.
 
-#### Scenario: Installation incomplète
-- **WHEN** ACF est absent, antérieur à 5.6.0 ou Polylang est absent au chargement
-- **THEN** le responsable voit la dépendance à corriger et aucune option n’est réécrite
+#### Scenario: Incomplete installation
+- **WHEN** ACF is missing or older than 5.6.0, or Polylang is missing at startup
+- **THEN** the administrator sees which dependency needs attention and the plugin leaves stored options unchanged.
 
-### Requirement: L2 — Édition par langue
-Le plugin SHALL indiquer la portée de l’enregistrement et isoler les valeurs par identifiant de page, champ et langue, y compris pour la langue principale.
+### Requirement: L2 — Editing by language
+The plugin SHALL identify the scope of each save and keep values separate by page ID, field and language, including the primary language.
 
-#### Scenario: Changement par la barre WordPress
-- **WHEN** on saisit « Commun » dans Toutes les langues, « Bonjour » en français (langue principale) et « Hello » en anglais pour le même titre, puis on rouvre chaque écran
-- **THEN** chaque écran restitue sa propre saisie, nomme la langue ou avertit de l’effet global et indique le sélecteur de langue
+#### Scenario: Switching languages in the WordPress toolbar
+- **WHEN** an editor saves “Shared” under All languages, “FR title” in French (the primary language) and “Hello” in English for the same title, then reopens each screen
+- **THEN** each screen shows its own value, names the language or warns about the shared scope, and points to the language switcher.
 
-#### Scenario: Deux pages distinctes
-- **WHEN** le titre français vaut « Boutique » sur `options` et « Contact » sur la page enregistrée `theme-general-settings`
-- **THEN** `get_field()` avec `option` et `options` renvoie « Boutique » et `the_field()` avec le second identifiant affiche « Contact », sans modifier les noms de champs
+#### Scenario: Two distinct pages
+- **WHEN** the French title is “Shop” on `options` and “Contact” on the registered page `theme-general-settings`
+- **THEN** `get_field()` returns “Shop” for both `option` and `options`, and `the_field()` displays “Contact” for the second page using the same field name.
 
-#### Scenario: Écriture commune
-- **WHEN** le titre commun devient « Nouveau » après la saisie de « Hello » en anglais
-- **THEN** l’anglais conserve « Hello » et une langue sans traduction reçoit « Nouveau » sur le site
+#### Scenario: Updating a shared value
+- **WHEN** the shared title changes to “New” after an editor saves “Hello” in English
+- **THEN** the English site keeps “Hello” and a language without a translation displays “New”.
 
-### Requirement: L3 — Périmètre
-Le plugin SHALL préserver la détection des pages ACF et des identifiants historiques contenant `option`, en donnant priorité aux exclusions.
+### Requirement: L3 — Scope
+The plugin SHALL recognize registered ACF options pages and legacy IDs containing `option`, with explicit exclusions taking precedence.
 
-#### Scenario: Exclusion par identifiant
-- **WHEN** `bea.aofp.excluded_post_ids` contient `custom_options_page_post_id` et un éditeur y saisit « Paris » en français
-- **THEN** l’anglais lit « Paris », une correction anglaise est visible en français, aucun avertissement de traduction n’apparaît et les autres pages restent localisées
+#### Scenario: Exclusion by ID
+- **WHEN** `bea.aofp.excluded_post_ids` includes `custom_options_page_post_id` and an editor enters “Paris” on that page in French
+- **THEN** English reads “Paris”, an English edit appears in French, no translation notice appears and other pages remain localized.
 
-#### Scenario: Objets WordPress
-- **WHEN** un article identifié par 123 ou son objet, un terme, un utilisateur ou un commentaire porte le même nom de champ qu’une option
-- **THEN** ACF conserve la valeur propre à l’objet dans chaque langue, même si l’option commune est renseignée
+#### Scenario: WordPress objects
+- **WHEN** a post supplied as ID 123 or as an object, a term, a user or a comment has a field with the same name as an option
+- **THEN** ACF keeps the object’s own value in every language, even when the shared option has a value.
 
-#### Scenario: Article sous PHP 7.4
-- **WHEN** la langue anglaise est active et une page d’options `theme-general-settings` est enregistrée
-- **THEN** l’identifiant de la page devient `theme-general-settings_en_US` avec la locale en_US, tandis que l’article fourni par son entier 123 ou son objet conserve l’entier 123
+#### Scenario: Post IDs on PHP 7.4
+- **WHEN** English is active with locale `en_US` and the site registers the options page `theme-general-settings`
+- **THEN** the page ID becomes `theme-general-settings_en_US` and the post retains integer ID 123 whether supplied as an integer or an object.
 
-#### Scenario: Page enregistrée avec un identifiant numérique
-- **WHEN** ACF enregistre une page avec le post_id entier 987654 et que la détection reçoit la chaîne `"987654"`
-- **THEN** cette chaîne désigne une page d’options enregistrée, tandis qu’un identifiant d’article fourni comme entier reste hors du périmètre
+#### Scenario: Page registered with a numeric ID
+- **WHEN** ACF registers a page with integer `post_id` 987654 and the page check receives the string `"987654"`
+- **THEN** the check recognizes the registered page while an integer post ID remains outside the scope of localization.
 
-#### Scenario: Identifiant ressemblant à une option
-- **WHEN** un stockage ACF non enregistré comme page utilise `adoption_records`
-- **THEN** la détection historique reconnaît cet identifiant contenant `option`. Son ajout à `bea.aofp.excluded_post_ids` désactive cette reconnaissance
+#### Scenario: Legacy ID containing the option substring
+- **WHEN** ACF uses `adoption_records` as a storage ID without registering a page
+- **THEN** the legacy check recognizes the ID because it contains `option`. Adding the ID to `bea.aofp.excluded_post_ids` disables that match.
 
-### Requirement: L4 — Identité de langue
-Le plugin SHALL utiliser la locale Polylang par défaut, puis respecter la constante `BEA_ACF_OPTIONS_FOR_POLYLANG_LANG_ATTRIBUTE` et enfin le filtre `bea.aofp.lang_attribute`.
+### Requirement: L4 — Language identifiers
+The plugin SHALL use the Polylang locale by default, apply the `BEA_ACF_OPTIONS_FOR_POLYLANG_LANG_ATTRIBUTE` constant if configured and give the `bea.aofp.lang_attribute` filter final precedence.
 
-#### Scenario: Compatibilité des clés
-- **WHEN** une option française est enregistrée avec les réglages par défaut puis relue avec son identifiant déjà suffixé `_fr_FR`
-- **THEN** la valeur et sa référence ACF se retrouvent sous le même identifiant sans double suffixe
+#### Scenario: Existing keys
+- **WHEN** a French option saved with the default settings is read using an ID that already ends in `_fr_FR`
+- **THEN** the value and its ACF field reference use the same ID with a single suffix.
 
-#### Scenario: Priorité du filtre
-- **WHEN** la constante vaut `locale` et le filtre renvoie `slug` pour une nouvelle installation
-- **THEN** le français écrit et relit sous `_fr`, l’anglais sous `_en` et Toutes les langues reste sans suffixe
+#### Scenario: Filter precedence
+- **WHEN** the constant is `locale` and the filter returns `slug` on a new installation
+- **THEN** French reads and writes use `_fr`, English uses `_en` and All languages uses no suffix.
 
-#### Scenario: Constante seule
-- **WHEN** la constante désigne `name` sans filtre et le nom Polylang est `Français`
-- **THEN** la page personnalisée utilise `_Français` en lecture et en écriture
+#### Scenario: Constant alone
+- **WHEN** the constant selects `name`, no filter overrides it and the Polylang display name is `French`
+- **THEN** the custom page uses `_French` for both reads and writes.
 
-### Requirement: L5 — Continuité des données à l’activation
-Le plugin SHALL réutiliser la valeur ACF compatible sans suffixe comme valeur commune sans créer de copie locale.
+### Requirement: L5 — Data continuity on activation
+The plugin SHALL reuse a compatible unsuffixed ACF value as the shared value without creating a local copy.
 
-#### Scenario: Première ouverture
-- **WHEN** le titre « Avant » existait sur la même clé ACF avant activation et un éditeur ouvre Toutes les langues puis l’anglais sans enregistrer
-- **THEN** Toutes les langues affiche « Avant », le site anglais en hérite et aucune traduction anglaise n’est créée
+#### Scenario: First visit
+- **WHEN** the title “Before” was stored under the same ACF key before activation and an editor opens All languages and then English without saving
+- **THEN** All languages shows “Before”, the English site inherits it and no English translation is created.
 
-#### Scenario: Désactivation après modification
-- **WHEN** le commun passe de « Avant » à « Après » et l’anglais à « Hello », puis le plugin est désactivé
-- **THEN** ACF lit « Après » sur la clé initiale et la traduction « Hello » reste conservée séparément
+#### Scenario: Deactivation after an edit
+- **WHEN** the shared title changes from “Before” to “After”, the English title becomes “Hello” and the plugin is deactivated
+- **THEN** ACF reads “After” from the original key and the separate translation “Hello” remains in storage.
 
-### Requirement: L6 — Langue de lecture REST
-Le plugin SHALL lire les options dans le contexte de langue résolu par Polylang pour la requête REST, en respectant les règles de repli et les exclusions. La convention est `lang` avec un slug. Le plugin ne crée aucune route, ne publie aucun champ et ne filtre pas les articles.
+### Requirement: L6 — Language selection for REST reads
+The plugin SHALL read options in the language context Polylang resolves for the REST request, respecting fallback rules and exclusions. Requests use a language slug in `lang`. The plugin adds no routes or fields and does not filter posts.
 
-#### Scenario: Slug et suffixe de stockage
-- **WHEN** une route lit un titre via `get_field()` avec `?lang=en` sur un site français et anglais
-- **THEN** la lecture vise la traduction anglaise sous `_en_US` par défaut ou `_en` avec l’attribut slug, pour `options` comme pour une page personnalisée
+#### Scenario: Slug and storage suffix
+- **WHEN** a route reads a title through `get_field()` with `?lang=en` on a site supporting French and English
+- **THEN** both `options` and the custom page use the English translation under `_en_US` by default or `_en` when configured to use slugs.
 
-#### Scenario: Traduction absente
-- **WHEN** en anglais une description manque et le commun vaut « Shared »
-- **THEN** la lecture renvoie « Shared » avec le repli actif et le résultat natif ACF si le filtre interdit le repli
+#### Scenario: Missing translation
+- **WHEN** the English description is missing and its shared value is “Shared”
+- **THEN** the read returns “Shared” with fallback enabled and the native ACF result when the filter disables fallback.
 
-#### Scenario: Aucune langue résolue
-- **WHEN** une nouvelle requête sans `lang` ou avec `lang=` laisse Polylang sans langue courante après une requête anglaise
-- **THEN** la lecture vise les valeurs communes sans suffixe, même si le français est la langue principale
+#### Scenario: No language resolved
+- **WHEN** after an English request, a new request without `lang` or with `lang=` leaves Polylang without a current language
+- **THEN** the read uses unsuffixed shared values even when French is the primary language.
 
-#### Scenario: Slug inconnu accepté par la route
-- **WHEN** la route laisse Polylang résoudre `lang=zz` vers la langue principale française
-- **THEN** la lecture vise la traduction française, même si le commun est différent, sans utiliser `zz` comme suffixe
+#### Scenario: Unknown slug accepted by the route
+- **WHEN** the route allows Polylang to resolve `lang=zz` to French as the primary language
+- **THEN** the read uses the French translation even when the shared value differs, without using `zz` as a suffix.
 
-#### Scenario: Paramètre rejeté par la route
-- **WHEN** la route des articles de Polylang Pro refuse `lang=zz` avec HTTP 400 et `rest_invalid_param`
-- **THEN** le plugin laisse cette erreur intacte sans substituer une réponse contenant des options
+#### Scenario: Parameter rejected by the route
+- **WHEN** the Polylang Pro posts route rejects `lang=zz` with HTTP 400 and `rest_invalid_param`
+- **THEN** the plugin preserves the error and returns no substitute option data.
 
-#### Scenario: Langue de la requête et langue des articles
-- **WHEN** un champ REST ajouté par le site à la collection des articles lit une option avec `lang=en` et Polylang sélectionne l’anglais
-- **THEN** chaque article retourné reçoit la même option anglaise, même quand la collection contient aussi des articles français
+#### Scenario: Request language and post language
+- **WHEN** a site-defined REST field on the posts collection reads an option with `lang=en` and Polylang selects English
+- **THEN** every returned post receives the same English option, even when the collection includes French posts.

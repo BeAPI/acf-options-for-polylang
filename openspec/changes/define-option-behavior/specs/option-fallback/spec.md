@@ -1,112 +1,112 @@
 ## ADDED Requirements
 
-### Requirement: F1 — Priorité de lecture
-Le plugin SHALL résoudre chaque champ public dans l’ordre traduction applicable, valeur commune, comportement natif ACF, sans enregistrer le résultat hérité.
+### Requirement: F1 — Read precedence
+For each public field the plugin SHALL use the applicable translation first, then the shared value, then native ACF behavior. It SHALL read inherited values without saving local copies.
 
-#### Scenario: Langue principale distincte du commun
-- **WHEN** le français principal contient « Bonjour », le commun « Bienvenue » et l’anglais uniquement un sous-titre « News »
-- **THEN** la page anglaise affiche « Bienvenue » et « News ». Une modification commune du titre est visible à la prochaine requête anglaise
+#### Scenario: Primary and shared languages are distinct
+- **WHEN** French is the primary language and has “FR title”, the shared title is “Welcome” and English has only the subtitle “News”
+- **THEN** the English page shows “Welcome” and “News”. A change to the shared title appears on the next English request.
 
-#### Scenario: Suppression
-- **WHEN** on supprime la traduction anglaise « Hello » du titre via `delete_field()`, avec « Bonjour » en français et « Bienvenue » en commun
-- **THEN** le site anglais retrouve « Bienvenue » et le français conserve « Bonjour »
+#### Scenario: Deleting a translation
+- **WHEN** an integration deletes the English title “Hello” via `delete_field()` while the French title is “FR title” and the shared title is “Welcome”
+- **THEN** English displays “Welcome” again and French retains “FR title”.
 
-#### Scenario: Défaut du champ
-- **WHEN** un booléen ACF vaut faux par défaut, vrai en commun et manque en anglais
-- **THEN** l’anglais reçoit vrai. Après suppression du commun et nouvelle lecture il reçoit faux
+#### Scenario: Field default
+- **WHEN** an ACF boolean defaults to false, is true in All languages and is missing in English
+- **THEN** English receives true. After deletion of the shared value, a fresh read returns false.
 
-#### Scenario: Référence manquante
-- **WHEN** seule la référence commune `field_links` existe pour une relation non traduite vers l’article 42 configurée en objets
-- **THEN** la lecture par nom restitue l’objet de l’article 42 selon le format ACF
+#### Scenario: Missing field reference
+- **WHEN** only the shared reference `field_links` exists for an untranslated relationship to post 42 configured to return objects
+- **THEN** reading the field by name returns the object for post 42 in the configured ACF format.
 
-### Requirement: F2 — Valeurs vides et choix explicites
-Le plugin SHALL conserver les règles de repli existantes jusqu’à un choix explicite pour le champ et la langue concernés. Seul un choix « Personnaliser » enregistré selon F5 permet de conserver un vide volontaire.
+### Requirement: F2 — Empty values and explicit choices
+The plugin SHALL preserve existing fallback rules until an editor saves an explicit choice for the field and language. Only a saved “Customize” choice under F5 preserves an intentionally empty value.
 
-#### Scenario: Mise à jour sans intervention
-- **WHEN** avant mise à jour le titre anglais vide et la galerie vide héritent du commun, tandis que le booléen faux et le texte "0" sont locaux
-- **THEN** la mise à jour conserve ces quatre résultats sans réécriture des options ni conversion automatique en choix explicites
+#### Scenario: Upgrade without intervention
+- **WHEN** before an upgrade the empty English title and gallery inherit shared values while the boolean false and the text `"0"` are local
+- **THEN** the upgrade preserves all four results without rewriting options or automatically recording explicit choices.
 
-#### Scenario: Effacement classique
-- **WHEN** sans choix explicite F5, l’éditeur efface un titre anglais ou une intégration appelle `update_field()` avec une chaîne vide, le repli étant actif
-- **THEN** le site anglais affiche le titre commun et suit ses modifications ultérieures
+#### Scenario: Clearing a field under existing behavior
+- **WHEN** fallback is enabled and an editor clears an English title or an integration calls `update_field()` with an empty string, without an explicit F5 choice
+- **THEN** the English site displays the shared title and follows subsequent changes to it.
 
-#### Scenario: Isolation du choix
-- **WHEN** seul le titre anglais passe en mode « Personnaliser » avec un texte vide
-- **THEN** le titre français et la description anglaise vides sans choix explicite continuent d’hériter du commun
+#### Scenario: Scope of an explicit choice
+- **WHEN** only the English title is set to “Customize” with empty text
+- **THEN** the empty French title and English description continue to inherit shared values in the absence of an explicit choice.
 
-#### Scenario: Effacement volontaire
-- **WHEN** l’éditeur choisit « Personnaliser » pour le titre et la galerie anglais, les vide, enregistre puis le commun passe à « Accueil » et aux images 12 et 15
-- **THEN** le titre reste vide et la galerie sans image en anglais, tandis qu’une langue sans saisie hérite des nouvelles valeurs
+#### Scenario: Intentional clearing
+- **WHEN** an editor selects “Customize” for the English title and gallery, clears both and saves, then the shared values change to “Home” and images 12 and 15
+- **THEN** English retains an empty title and gallery while a language without local entries inherits the new values.
 
-#### Scenario: Enregistrement sans saisie
-- **WHEN** dans le formulaire F5, un éditeur modifie uniquement le téléphone anglais et enregistre le formulaire contenant aussi un titre jamais traduit et un interrupteur jamais renseigné
-- **THEN** le titre et l’interrupteur continuent d’hériter du commun, même si le formulaire envoyait une chaîne vide et zéro
+#### Scenario: Saving untouched fields
+- **WHEN** an editor changes only the English phone number in the F5 form and saves a previously untranslated title and an untouched toggle alongside it
+- **THEN** the title and toggle keep inheriting shared values even if the form submitted an empty string and zero.
 
-#### Scenario: Désactivation volontaire
-- **WHEN** l’anglais enregistre faux, le nombre 0 et le texte `"0"` face à vrai, 7 et « Accueil » en commun
-- **THEN** le site anglais affiche respectivement faux, 0 et `"0"`
+#### Scenario: Explicit false and zero
+- **WHEN** English stores false, the number 0 and the text `"0"` against the shared values true, 7 and “Home”
+- **THEN** the English site returns false, 0 and `"0"` respectively.
 
-### Requirement: F3 — Édition et filtres
-Le plugin SHALL désactiver le repli dans le formulaire ordinaire de traduction et permettre sa désactivation sur le site.
+### Requirement: F3 — Editing and filters
+The plugin SHALL disable automatic fallback in the standard translation form and allow sites to disable public fallback.
 
-#### Scenario: Champ à traduire
-- **WHEN** on ouvre en anglais un titre sans traduction ni défaut ACF, commun « Accueil »
-- **THEN** la saisie est vide, même si le site affiche « Accueil »
+#### Scenario: Field awaiting translation
+- **WHEN** an editor opens the English title with no translation or ACF default and a shared value of “Home”
+- **THEN** the input is empty even though the public site shows “Home”.
 
-#### Scenario: Désactivation globale
-- **WHEN** `bea.aofp.get_default` renvoie faux partout et deux pages ont uniquement des titres communs sans défaut ACF
-- **THEN** aucun des deux titres communs ne s’affiche en anglais et les traductions existantes restent disponibles
+#### Scenario: Global opt-out
+- **WHEN** `bea.aofp.get_default` returns false globally and two pages have only shared titles with no ACF defaults
+- **THEN** neither shared title appears in English and existing translations remain available.
 
-#### Scenario: Désactivation ciblée
-- **WHEN** `bea.aofp.get_default` renvoie faux uniquement pour `theme-general-settings` sans suffixe, lors d’une nouvelle lecture anglaise
-- **THEN** seule cette page perd le repli. La page `options` conserve son titre commun
+#### Scenario: Page-specific opt-out
+- **WHEN** `bea.aofp.get_default` returns false only for the unsuffixed ID `theme-general-settings` on a fresh English read
+- **THEN** only that page loses fallback. The `options` page retains its shared title.
 
-#### Scenario: Lecture AJAX ACF
-- **WHEN** une requête AJAX ACF lit un titre anglais absent dont la valeur commune est « Accueil »
-- **THEN** elle reçoit « Accueil » par défaut. Si `bea.aofp.get_default_enable` renvoie faux pour ce champ, une nouvelle requête ne reçoit plus ce titre
+#### Scenario: ACF AJAX read
+- **WHEN** an ACF AJAX request reads a missing English title whose shared value is “Home”
+- **THEN** it receives “Home” by default. If `bea.aofp.get_default_enable` returns false for that field, a new request no longer receives the shared title.
 
-### Requirement: F4 — Répéteurs
-Pour un répéteur explicitement personnalisé, le plugin SHALL sélectionner un ensemble de lignes cohérent sans fusion implicite par position.
+### Requirement: F4 — Repeaters
+For an explicitly customized repeater the plugin SHALL use a single set of rows without implicitly merging rows by position.
 
-#### Scenario: Aucune ligne locale
-- **WHEN** le répéteur anglais n’a jamais été traduit et le commun contient deux liens A et B vers les articles 12 et 15
-- **THEN** `have_rows()` et `get_sub_field()` restituent A→12 puis B→15
+#### Scenario: No local rows
+- **WHEN** the English repeater has never been translated and the shared repeater contains links A and B to posts 12 and 15
+- **THEN** `have_rows()` and `get_sub_field()` return A → 12 followed by B → 15.
 
-#### Scenario: Traduction partielle
-- **WHEN** l’anglais contient seulement C→18 avec une note vide et la première ligne commune porte la note « Global »
-- **THEN** seule C→18 apparaît, sans copie de la note commune
+#### Scenario: Partial translation
+- **WHEN** English contains only C → 18 with an empty note and the first shared row has the note “Global”
+- **THEN** only C → 18 appears and its note remains empty.
 
-#### Scenario: Suppression volontaire de toutes les lignes
-- **WHEN** un éditeur choisit « Personnaliser » pour le répéteur et retire la dernière ligne anglaise et enregistre face à deux lignes communes
-- **THEN** le répéteur anglais reste sans ligne après rechargement
+#### Scenario: Intentionally removing all rows
+- **WHEN** an editor selects “Customize” for the repeater, removes the last English row and saves while two shared rows exist
+- **THEN** the English repeater remains empty after reloading.
 
-### Requirement: F5 — Retour à la valeur commune
-Le plugin SHALL offrir sur chaque champ traduisible le choix entre « Utiliser la valeur commune » et « Personnaliser » lorsque le repli est actif. Ouvrir ou enregistrer une page sans toucher à ce choix ne convertit aucun champ historique en personnalisation explicite. Ce choix porte sur le répéteur entier et reste propre à la langue éditée.
+### Requirement: F5 — Returning to shared values
+When fallback is enabled the plugin SHALL offer “Use shared value” and “Customize” for each translatable field. Opening or saving a page without changing this choice SHALL preserve legacy behavior. Each choice applies to the current language and covers the entire repeater where applicable.
 
-#### Scenario: Retour après un vide explicite
-- **WHEN** le titre anglais est volontairement vide, le sous-titre anglais vaut « News » et l’éditeur applique « Utiliser la valeur commune » au titre puis enregistre
-- **THEN** le site anglais reprend le titre commun et ses évolutions futures, le sous-titre reste « News » et le français ne change pas
+#### Scenario: Returning after an explicit empty value
+- **WHEN** the English title is intentionally empty, the English subtitle is “News” and the editor selects “Use shared value” for the title and saves
+- **THEN** English follows the shared title and future changes to it, the subtitle stays “News” and French remains unchanged.
 
-#### Scenario: État visible
-- **WHEN** l’éditeur rouvre une page où un titre hérite et une description est volontairement vide
-- **THEN** il peut distinguer ces deux états sans consulter le site public
+#### Scenario: Visible state
+- **WHEN** the editor reopens a page with an inherited title and an intentionally empty description
+- **THEN** the editor can distinguish the two states without visiting the public site.
 
-#### Scenario: Vide sans traduction préalable
-- **WHEN** le titre anglais hérite de « Welcome » et l’éditeur sélectionne « Personnaliser » puis enregistre sans saisir de texte
-- **THEN** le titre anglais est volontairement vide, sans modification du titre commun
+#### Scenario: Empty value without a previous translation
+- **WHEN** the English title inherits “Welcome” and the editor selects “Customize” and saves without entering text
+- **THEN** the English title is intentionally empty and the shared title remains unchanged.
 
-#### Scenario: Retour annulé
-- **WHEN** le titre anglais vaut « Hello » et l’éditeur sélectionne « Utiliser la valeur commune »
-- **THEN** un avertissement indique que l’enregistrement supprimera la traduction. Quitter sans enregistrer conserve « Hello »
+#### Scenario: Canceling a return to the shared value
+- **WHEN** the English title is “Hello” and the editor selects “Use shared value”
+- **THEN** a warning explains that saving will delete the translation. Leaving without saving preserves “Hello”.
 
-#### Scenario: Repli désactivé
-- **WHEN** le filtre de la page interdit le repli ou que l’éditeur modifie Toutes les langues
-- **THEN** aucun choix d’héritage n’est proposé et le champ reste éditable directement
+#### Scenario: Fallback unavailable
+- **WHEN** the page filter disables fallback or the editor is editing All languages
+- **THEN** the field remains directly editable and no inheritance choice appears.
 
-#### Scenario: Aperçu de la valeur commune
-- **WHEN** « Utiliser la valeur commune » est sélectionné pour un titre commun « Bienvenue » et un répéteur commun de deux liens
-- **THEN** l’éditeur voit « Bienvenue » et les deux liens en lecture seule, séparés de la saisie locale. Enregistrer la page ne copie aucune de ces valeurs dans la traduction
+#### Scenario: Shared value preview
+- **WHEN** “Use shared value” is selected for a shared title of “Welcome” and a shared repeater containing two links
+- **THEN** the editor sees a read-only preview of “Welcome” and both links separate from local inputs. Saving copies none of these values into the translation.
 
-#### Scenario: Aucun contenu commun
-- **WHEN** un champ hérite et aucune valeur commune ni aucun défaut ACF ne sont renseignés
-- **THEN** l’aperçu indique que la valeur commune est absente et l’éditeur peut toujours choisir « Personnaliser »
+#### Scenario: No shared content
+- **WHEN** a field inherits but has neither a shared value nor an ACF default
+- **THEN** the preview indicates that the shared value is missing and the editor can still select “Customize”.
