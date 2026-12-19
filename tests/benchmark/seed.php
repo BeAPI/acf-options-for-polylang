@@ -1,16 +1,16 @@
 <?php
 namespace AOFP\Benchmark;
 
-if ( 'cli' !== PHP_SAPI || ! is_file( '/tmp/installed' ) ) {
+if ( 'cli' !== PHP_SAPI || 'tests-wordpress' !== getenv( 'WORDPRESS_DB_NAME' ) ) {
 	exit( 1 );
 }
 define( 'AOFP_SEED', (int) $argv[1] );
 define( 'PLL_ADMIN', true );
-$_SERVER['HTTP_HOST']   = '127.0.0.1:8891';
+$_SERVER['HTTP_HOST']   = 'localhost:8889';
 $_SERVER['REQUEST_URI'] = '/';
 require '/var/www/html/wp-load.php';
 
-if ( 'aofp' !== DB_NAME || 'local' !== wp_get_environment_type() || ! defined( 'AOFP_BENCHMARK' ) ) {
+if ( 'tests-wordpress' !== DB_NAME || 'tests-mysql' !== DB_HOST || 'local' !== wp_get_environment_type() || ! defined( 'AOFP_BENCHMARK' ) ) {
 	throw new \RuntimeException( 'Expected the disposable benchmark database' );
 }
 

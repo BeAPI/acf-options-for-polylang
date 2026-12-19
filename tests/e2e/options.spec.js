@@ -12,7 +12,7 @@ test.beforeEach(async ({ page, requestUtils }) => {
 	// Authenticate only the browser. Playwright's separate request fixture stays anonymous.
 	const { cookies } = await requestUtils.request.storageState();
 	await page.context().addCookies(cookies);
-	await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
+	await page.route('**/*', route => new URL(route.request().url()).hostname === 'localhost'
 		? route.continue() : route.fulfill({ status: 204 }));
 });
 

@@ -9,6 +9,10 @@ if ( defined( 'BEA_AOFP_TEST_SETUP_LOADED' ) ) {
 }
 define( 'BEA_AOFP_TEST_SETUP_LOADED', true );
 
+if ( defined( 'WP_CLI' ) && WP_CLI && ! defined( 'PLL_ADMIN' ) ) {
+	define( 'PLL_ADMIN', true );
+}
+
 /**
  * This mu-plugin:
  * - Creates French and English languages for Polylang
