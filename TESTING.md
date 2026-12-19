@@ -44,7 +44,7 @@ npm run test:down
 ## Behavior covered by the tests
 
 The [OpenSpec coverage matrix](tests/SCENARIOS.md) links each of the 58
-scenarios to its checks or its dependency on F5. It explains how to run the
+scenarios to its automated checks. It explains how to run the
 regression checks for partial repeater translations (F4.2).
 
 | OpenSpec | Automated checks |
@@ -52,6 +52,7 @@ regression checks for partial repeater translations (F4.2).
 | L1–L5 | Dependency notice, editor messages, page and object isolation, aliases, locale, slug and name suffixes, pre-existing options and reference keys. |
 | L6 | Real GET requests on a test-only route and on the WordPress posts collection. |
 | F1–F4 | Missing, deleted, empty and explicit false or zero values, strict reads, AJAX, ordered rows, gallery IDs and related posts. |
+| F5 | Read-only previews, cancellation, per-field customization, reset on save and one choice per repeater. |
 | C1–C2 | Shared reads with warm caches and fallback disabled, nested restoration and an extra restore. |
 | G1–G2 | `test:graphql` inspects both schemas via WP-CLI and checks resolver errors and language restoration. Playwright checks anonymous queries, required arguments and public fallback. |
 
@@ -60,11 +61,10 @@ It uses `--skip-plugins` to check missing dependencies, load the plugin over
 existing ACF data with the name constant, then read the updated common value
 with native ACF. It does not change the active plugin list.
 
-The historical clearing tests must keep passing. The explicit personalization
-control in F5 is not implemented. When available, test the read-only preview,
-an intentionally empty translation (including the last repeater row), saving an
-unrelated field, cancellation, and returning one field to shared values. Keep
-these separate from clearing without an explicit choice.
+Run `npm run test:unit -- --filter Test_Inheritance` for the editor save hooks
+and `npm run test:e2e -- --grep F5` for the editor, public site and GraphQL.
+Keep the historical clearing tests separate. Clearing an automatic field still
+restores fallback. Clearing a customized field keeps it empty.
 
 ## REST and AJAX on the disposable tests site
 

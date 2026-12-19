@@ -11,7 +11,7 @@ A passing test may accept an incorrect value or enforce an outdated rule. The fo
 | [C — Shared context](specs/untranslated-context/spec.md) | A theme can temporarily read shared values and return to the original language, including after nested switches. | Approved |
 | [G — WPGraphQL](specs/graphql-options/spec.md) | The plugin publishes no fields. Sites may explicitly list public fields and must exclude secrets. | Visibility and parity with public reads approved |
 
-F5 describes a future editor control. “Use shared value” shows a read-only preview. Switching back to this mode deletes the translation only when the editor saves. “Customize” lets the editor preserve an intentionally empty value.
+F5 describes an optional editor control. “Use shared value” shows a read-only preview. Switching back to this mode deletes the translation only when the editor saves. “Customize” lets the editor preserve an intentionally empty value.
 
 **Backward compatibility.** With unchanged settings and data, upgrades preserve existing output and storage keys. F5 is optional. Existing forms and ACF calls retain their behavior without an explicit choice. The automatic GraphQL fields have already been removed from master. Sites that used PR #103 need to update their queries.
 
