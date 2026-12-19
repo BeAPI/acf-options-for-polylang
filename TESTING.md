@@ -13,6 +13,8 @@ export WP_ENV_PHP_VERSION=8.6 WP_ENV_CORE=WordPress/WordPress#7.2
 npm run test:up
 npm run test:unit
 npm run test:functional
+npm run test:bootstrap
+npm run test:graphql
 npm run test:e2e
 npm run benchmark -- 60
 npm run test:down
@@ -35,15 +37,51 @@ npm run test:down
   frontend fallback, nested contexts, repeater relationships and post metadata.
   The cache suite checks SQL counts, lazy loading, creation and deletion after
   a cached miss, database and local groups, slug changes and repeater rows.
-- Six Playwright scenarios use `@wordpress/e2e-test-utils-playwright` for
-  login and admin navigation. They run serially because Polylang stores the
-  language on the shared user account. The browser checks the toolbar, saves,
-  public fallback, strict reads and repeater rows. The wp-env tests site loads the optional
-  [WPGraphQL example](tests/mu-plugins/public-options.php) as a separate MU plugin.
-  Three scenarios use an anonymous client to check that the automatic
-  `themeSettings` field is absent, verify that `viewer` and unknown languages return null,
-  compare French and English aliases, check fallback after clearing a
-  translation and verify that `false` and `"0"` survive serialization.
+- Playwright checks editor language switching, independent repeater rows, classic
+  clearing, anonymous WPGraphQL requests, REST and admin AJAX. It uses separate
+  anonymous HTTP clients for the REST checks.
+
+## Behavior covered by the tests
+
+| OpenSpec | Automated checks |
+| --- | --- |
+| L1–L5 | Dependency notice, editor messages, page and object isolation, aliases, locale, slug and name suffixes, pre-existing options and reference keys. |
+| L6 | Real GET requests on a test-only route and on the WordPress posts collection. |
+| F1–F4 | Missing, deleted, empty and explicit false or zero values, strict reads, AJAX, ordered rows, gallery IDs and related posts. |
+| C1–C2 | Shared reads with warm caches and fallback disabled, nested restoration and an extra restore. |
+| G1–G2 | `test:graphql` inspects both schemas via WP-CLI and checks resolver errors and language restoration. Playwright checks anonymous queries, required arguments and public fallback. |
+
+`npm run test:bootstrap` starts separate WP-CLI processes on the tests site.
+It uses `--skip-plugins` to check missing dependencies, load the plugin over
+existing ACF data with the name constant, then read the updated common value
+with native ACF. It does not change the active plugin list.
+
+The historical clearing tests must keep passing. The explicit personalization
+control in F5 is not implemented. When available, test the read-only preview,
+an intentionally empty translation (including the last repeater row), saving an
+unrelated field, cancellation, and returning one field to shared values. Keep
+these separate from clearing without an explicit choice.
+
+## REST and AJAX on the disposable tests site
+
+The `tests/mu-plugins/rest-options.php` mapping and `AOFP_REST_TESTS` flag are
+limited to the tests site. Startup runs `wp aofp seed-rest` there to create two
+published fixture posts and dedicated option keys. This command can be repeated.
+It never uses the editable titles from the browser scenarios. The GET callback
+reads ACF without setting the Polylang language. Do not deploy the fixture.
+
+Run `npm run test:e2e -- rest.spec.js` for REST and AJAX only. CI uses Polylang
+Free. For an independent local installation with Pro, enable the same tests-only
+flag, load both setup-polylang.php and rest-options.php as MU plugins, activate
+ACF Pro, Polylang Pro and this plugin, then run `wp aofp seed-rest`. Point the
+suite at that installation, for example with
+`WP_ENV_TESTS_PORT=18149 AOFP_POLYLANG_PRO=1 npm run test:e2e -- rest.spec.js`.
+The flag selects the expected posts response only. It does not install Pro.
+
+Both editions resolve option values in the request language. On the posts
+collection Free returns both fixture posts and Pro filters by language. For an
+unknown slug the permissive test route resolves to French on both installations.
+The Pro posts route instead returns HTTP 400 with `rest_invalid_param`.
 
 ## Check the WordPress.org package
 

@@ -54,75 +54,36 @@ class Test_Requirements extends \WP_UnitTestCase {
 		$this->assertTrue( $result );
 	}
 
-	/**
-	 * Test that display_error triggers an error and adds admin notice.
-	 */
-	public function test_display_error_triggers_error() {
-		$message = 'Test error message';
-		$error_triggered = false;
-
-		// Set custom error handler to catch the triggered error.
+	public function test_outdated_acf_reports_the_specific_problem_and_cancels_activation() {
+		// Isolate the callbacks registered by this check from unrelated admin hooks.
+		remove_all_actions( 'admin_notices' );
+		remove_all_actions( 'admin_init' );
+		$version = acf()->version;
+		$errors  = [];
 		set_error_handler(
-			function ( $errno, $errstr ) use ( &$error_triggered ) {
-				$error_triggered = true;
-				return true; // Suppress error.
-			}
+			static function ( $level, $message ) use ( &$errors ) {
+				$errors[] = [ $level, $message ];
+				return true;
+			},
+			E_USER_NOTICE
 		);
+		try {
+			acf()->version = '5.5.9';
+			$this->assertFalse( $this->requirements->check_requirements() );
+		} finally {
+			acf()->version = $version;
+			restore_error_handler();
+		}
 
-		$this->requirements->display_error( $message );
+		$message = 'Advanced Custom Fields should be on version 5.6.0 or above.';
+		$this->assertSame( [ [ E_USER_NOTICE, $message ] ], $errors );
+		ob_start();
+		do_action( 'admin_notices' );
+		$this->assertStringContainsString( $message, ob_get_clean() );
 
-		// Restore error handler.
-		restore_error_handler();
-
-		// Verify error was triggered.
-		$this->assertTrue( $error_triggered, 'display_error() should trigger an error' );
-
-		// Verify admin_notices action was added.
-		$this->assertGreaterThan( 0, has_action( 'admin_notices' ) );
-	}
-
-	/**
-	 * Test that display_error adds admin_notices action.
-	 */
-	public function test_display_error_adds_admin_notice_action() {
-		$message = 'Test error message';
-
-		// Remove default error triggering to avoid test failure.
-		set_error_handler(
-			function () {
-				// Suppress error.
-			}
-		);
-
-		$this->requirements->display_error( $message );
-
-		// Check that admin_notices action was added.
-		$this->assertGreaterThan( 0, has_action( 'admin_notices' ) );
-
-		// Restore error handler.
-		restore_error_handler();
-	}
-
-	/**
-	 * Test that display_error adds admin_init action for deactivation.
-	 */
-	public function test_display_error_adds_admin_init_action() {
-		$message = 'Test error message';
-
-		// Remove default error triggering to avoid test failure.
-		set_error_handler(
-			function () {
-				// Suppress error.
-			}
-		);
-
-		$this->requirements->display_error( $message );
-
-		// Check that admin_init action was added.
-		$this->assertGreaterThan( 0, has_action( 'admin_init' ) );
-
-		// Restore error handler.
-		restore_error_handler();
+		$_GET['activate'] = 'true';
+		do_action( 'admin_init' );
+		$this->assertArrayNotHasKey( 'activate', $_GET );
 	}
 
 	/**

@@ -70,8 +70,8 @@ test('clearing a translation restores the public fallback only', async ({ page, 
 	await save(page);
 	await expect(page.locator(description)).toHaveValue('');
 	const { current, shared, strict } = await preview(page, 'en');
-	await expect(current).toContainText('Description commune');
-	await expect(shared).toContainText('Description commune');
+	await expect(current.locator('dd').nth(1)).toHaveText('Description commune');
+	await expect(shared.locator('dd').nth(1)).toHaveText('Description commune');
 	await expect(strict.locator('dd').nth(1)).toHaveText('');
 });
 
@@ -156,4 +156,13 @@ test('WPGraphQL preserves an explicit false and a zero title', async ({ page, ad
 		frFlag: publicFeatureEnabled(language: "fr")
 	}`);
 	expect(data).toMatchObject({ en: '0', fr: 'France', enFlag: false, frFlag: true });
+});
+
+test('WPGraphQL rejects omitted and null languages before reading an option', async ({ request }) => {
+	for (const field of ['publicSiteTitle', 'publicSiteTitle(language: null)']) {
+		const response = await request.post('/?graphql', { data: { query: '{ ' + field + ' }' } });
+		const result = await response.json();
+		expect(result.errors[0].message).toMatch(/language|String!/);
+		expect(result.data?.publicSiteTitle).toBeUndefined();
+	}
 });
