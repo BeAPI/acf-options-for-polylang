@@ -53,7 +53,14 @@ case "${1:-}" in
         site php /deps/phpunit -c /plugin/phpunit.xml.dist --do-not-cache-result --testsuite "$1" --fail-on-skipped ;;
     benchmark)
         shift
-        site bash /plugin/tests/benchmark/run.sh "$@" | tee ../_output/benchmark.jsonl
-        site cat /tmp/aofp-results.json > ../_output/samples.json ;;
+        pairs=${1:-50}
+        if [[ ! $pairs =~ ^[1-9][0-9]{0,2}$ && $pairs != 1000 ]]; then
+            echo "Expected 1 to 1000 pairs per scenario." >&2
+            exit 2
+        fi
+        site bash /plugin/tests/benchmark/run.sh "$pairs" | tee ../_output/benchmark.jsonl.part
+        site cat /tmp/aofp-results.json > ../_output/samples.json.part
+        mv ../_output/benchmark.jsonl.part ../_output/benchmark.jsonl
+        mv ../_output/samples.json.part ../_output/samples.json ;;
     *) echo "Usage: $0 up|down|unit|functional|benchmark" >&2; exit 2 ;;
 esac

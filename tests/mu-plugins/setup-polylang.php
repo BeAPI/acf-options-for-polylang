@@ -335,7 +335,7 @@ endif;
 add_action(
 	'wp_footer',
 	function () {
-		if ( is_admin() || ! function_exists( 'get_field' ) ) {
+		if ( defined( 'AOFP_BENCHMARK' ) || is_admin() || ! function_exists( 'get_field' ) ) {
 			return;
 		}
 

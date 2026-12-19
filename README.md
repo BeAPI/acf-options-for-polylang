@@ -48,16 +48,19 @@ Please refer to the [contributing guidelines](.github/CONTRIBUTING.md) to increa
 
 ### Testing
 
-This plugin includes a comprehensive unit test suite: **64 tests**, **95 assertions**, **0 skips**. Tests run with Polylang fully initialized via wp-env.
+Run PHPUnit and Playwright against an isolated WordPress site with real ACF Pro, Polylang, WPGraphQL and MariaDB. Use Docker Compose v2 and Node.js 22.
 
-Quick start:
 ```bash
-npm install && composer install
-npm run wp-env:start
-npm run test:unit
+npm install
+npx playwright install chromium
+npm run test:up
+npm run test:unit:stack
+npm run test:functional
+npm run test:e2e
+npm run test:down
 ```
 
-See [TESTING.md](TESTING.md) for detailed testing documentation, test matrix, and writing guidelines.
+See [TESTING.md](TESTING.md) for version selection, the wp-env workflow and the [performance benchmark](TESTING.md#performance-benchmark). Run the benchmark before tearing down the disposable site.
 
 ### Issues & features request / proposal
 
