@@ -48,7 +48,7 @@ Please refer to the [contributing guidelines](.github/CONTRIBUTING.md) to increa
 
 ### Testing
 
-Run PHPUnit and Playwright against an isolated WordPress site with real ACF Pro, Polylang, WPGraphQL and MariaDB. Use Docker Compose v2 and Node.js 22.
+Run PHPUnit and Playwright against an isolated WordPress site with real ACF Pro, Polylang, WPGraphQL and MariaDB. Use Docker Compose v2 and Node.js 22.19 or later.
 
 ```bash
 npm install

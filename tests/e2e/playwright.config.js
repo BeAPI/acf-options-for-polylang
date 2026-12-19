@@ -1,5 +1,8 @@
 const { defineConfig } = require('@playwright/test');
 
+// Keep WordPress test state inside the ignored test directory.
+process.env.STORAGE_STATE_PATH = require('node:path').resolve(__dirname, '../_output/storage/admin.json');
+
 module.exports = defineConfig({
 	testDir: __dirname,
 	outputDir: '../_output/playwright',

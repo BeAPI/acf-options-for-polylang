@@ -2,7 +2,7 @@
 
 ## Reproduce the integration matrix
 
-Use Docker Compose v2, Bash, curl, shasum, unzip, Node.js 22 and npm. The
+Use Docker Compose v2, Bash, curl, shasum, unzip, Node.js 22.19+ and npm. The
 Compose stack supplies PHP, PHPUnit, WP-CLI and MariaDB. No local PHP or
 production database is needed.
 
@@ -38,10 +38,21 @@ npm run test:down
   frontend fallback, nested contexts, repeater relationships and post metadata.
   The cache suite checks SQL counts, lazy loading, creation and deletion after
   a cached miss, database and local groups, slug changes and repeater rows.
-- Four Playwright scenarios log in, change settings, use the Polylang toolbar,
-  reload, compare localized, shared and strict frontend blocks, edit repeater
-  rows and query both languages via the anonymous WPGraphQL endpoint.
-  They run serially because the administrator's language is stored on the user.
+- Six Playwright scenarios use `@wordpress/e2e-test-utils-playwright` for
+  login and admin navigation. They run serially because Polylang stores the
+  language on the shared user account. The browser checks the toolbar, saves,
+  public fallback, strict reads and repeater rows. Three scenarios query
+  WPGraphQL with a separate anonymous client, verify that `viewer` is null,
+  compare French and English aliases, check fallback after clearing a
+  translation and verify that `false` and `"0"` survive serialization.
+
+## Check the WordPress.org package
+
+Run `bash tests/stack/check-dist.sh` on Linux with rsync, Git and unzip.
+The script checks the files selected by the deployment action's `.distignore`
+and the ZIP produced by `git archive HEAD` against the plugin's runtime files,
+translations, license and readme. Commit changes to `.gitattributes` before
+checking the archive. The check runs on pull requests without contacting SVN.
 
 ## Performance benchmark
 
@@ -98,7 +109,7 @@ You need to have the following installed on your system:
 
 - **PHP** 7.4 to 8.4 (8.3 recommended for local development)
 - **Composer** - [getcomposer.org](https://getcomposer.org/)
-- **Node.js** 18+ and **npm** 8+
+- **Node.js** 22.19+ and **npm** 8+
 - **Docker Desktop**
 
 ## Test Coverage Summary

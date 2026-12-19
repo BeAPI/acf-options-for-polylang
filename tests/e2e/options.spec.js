@@ -1,24 +1,25 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('@wordpress/e2e-test-utils-playwright');
 
-const settings = '/wp-admin/admin.php?page=theme-general-settings';
 const title = '#acf-field_site_title';
 const description = '#acf-field_site_description';
 const notice = '#submitdiv .misc-pub-section';
 
-test.beforeEach(async ({ page }) => {
-	await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
-		? route.continue() : route.abort());
-	await page.goto('/wp-login.php');
-	await page.fill('#user_login', 'admin');
-	await page.fill('#user_pass', 'password');
-	await page.click('#wp-submit');
-	await page.waitForURL('**/wp-admin/**'); // First login may open the Polylang wizard.
+test.beforeAll(async ({ requestUtils }) => {
+	await requestUtils.login({ username: 'admin', password: 'password' });
 });
 
-async function edit(page, lang) {
-	await page.goto(settings + '&lang=' + lang);
+test.beforeEach(async ({ page, requestUtils }) => {
+	// Authenticate only the browser. Playwright's separate request fixture stays anonymous.
+	const { cookies } = await requestUtils.request.storageState();
+	await page.context().addCookies(cookies);
+	await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1'
+		? route.continue() : route.fulfill({ status: 204 }));
+});
+
+async function edit(admin, lang) {
+	await admin.visitAdminPage('admin.php', 'page=theme-general-settings&lang=' + lang);
 	const message = { all: 'untranslated options', fr: 'Français', en: 'English' };
-	await expect(page.locator(notice)).toContainText(message[lang]);
+	await expect(admin.page.locator(notice)).toContainText(message[lang]);
 }
 
 async function save(page) {
@@ -36,8 +37,8 @@ async function preview(page, lang) {
 	return { current: blocks.nth(0), shared: blocks.nth(1), strict: blocks.nth(2) };
 }
 
-test('the toolbar switches languages and each title survives a reload', async ({ page }) => {
-	await edit(page, 'fr');
+test('the toolbar switches languages and each title survives a reload', async ({ page, admin }) => {
+	await edit(admin, 'fr');
 	await page.fill(title, 'Équipe française');
 	await save(page);
 	await page.locator('#wp-admin-bar-languages').hover();
@@ -47,7 +48,7 @@ test('the toolbar switches languages and each title survives a reload', async ({
 	await save(page);
 	await page.reload();
 	await expect(page.locator(title)).toHaveValue('English team');
-	await edit(page, 'fr');
+	await edit(admin, 'fr');
 	await expect(page.locator(title)).toHaveValue('Équipe française');
 	for (const [lang, text] of [['fr', 'Équipe française'], ['en', 'English team']]) {
 		const { current, strict } = await preview(page, lang);
@@ -56,15 +57,15 @@ test('the toolbar switches languages and each title survives a reload', async ({
 	}
 });
 
-test('clearing a translation restores the public fallback only', async ({ page }) => {
-	await edit(page, 'all');
+test('clearing a translation restores the public fallback only', async ({ page, admin }) => {
+	await edit(admin, 'all');
 	await page.fill(description, 'Description commune');
 	await save(page);
-	await edit(page, 'en');
+	await edit(admin, 'en');
 	await page.fill(description, 'Override');
 	await save(page);
 	await expect((await preview(page, 'en')).current).toContainText('Override');
-	await edit(page, 'en');
+	await edit(admin, 'en');
 	await page.fill(description, '');
 	await save(page);
 	await expect(page.locator(description)).toHaveValue('');
@@ -74,9 +75,9 @@ test('clearing a translation restores the public fallback only', async ({ page }
 	await expect(strict.locator('dd').nth(1)).toHaveText('');
 });
 
-test('repeater rows persist and remain independent of the shared row', async ({ page }) => {
+test('repeater rows persist and remain independent of the shared row', async ({ page, admin }) => {
 	for (const [lang, label] of [['all', 'Shared link'], ['en', 'English link']]) {
-		await edit(page, lang);
+		await edit(admin, lang);
 		const repeater = page.locator('[data-key="field_links_repeater"]');
 		const rows = repeater.locator('.acf-row:not(.acf-clone)');
 		if (!(await rows.count())) await repeater.locator('[data-event="add-row"]').last().click();
@@ -89,25 +90,74 @@ test('repeater rows persist and remain independent of the shared row', async ({ 
 	await expect(shared.getByRole('link', { name: 'Shared link' })).toHaveAttribute('href', 'https://example.org/all');
 });
 
-test('WPGraphQL resolves both languages in the same anonymous request', async ({ page, request }) => {
-	for (const lang of ['fr', 'en']) {
-		await edit(page, lang);
-		await page.fill('#acf-field_contact_email', lang + '@example.org');
-		await save(page);
-	}
-	const response = await request.post('/?graphql', {
-		data: { query: `{
-			fr: themeSettings(language: "FR") { contactEmail }
-			en: themeSettings(language: "en") { contactEmail }
-			again: themeSettings(language: "FR") { contactEmail }
-		}` },
-	});
+async function graphql(request, query) {
+	const response = await request.post('/?graphql', { data: { query } });
 	await expect(response).toBeOK();
 	const result = await response.json();
 	expect(result.errors).toBeUndefined();
-	expect(result.data).toEqual({
-		fr: { contactEmail: 'fr@example.org' },
-		en: { contactEmail: 'en@example.org' },
-		again: { contactEmail: 'fr@example.org' },
-	});
+	expect(result.data.viewer).toBeNull();
+	return result.data;
+}
+
+test('WPGraphQL resolves both languages in the same anonymous request', async ({ page, admin, request }) => {
+	for (const lang of ['fr', 'en']) {
+		await edit(admin, lang);
+		await page.fill('#acf-field_contact_email', lang + '@example.org');
+		await save(page);
+	}
+	const data = await graphql(request, `{
+		viewer { id }
+		fr: themeSettings(language: "FR") { contactEmail }
+		en: themeSettings(language: "en") { contactEmail }
+		again: themeSettings(language: "FR") { contactEmail }
+	}`);
+	expect(data.fr).toEqual({ contactEmail: 'fr@example.org' });
+	expect(data.en).toEqual({ contactEmail: 'en@example.org' });
+	expect(data.again).toEqual(data.fr);
+});
+
+test('WPGraphQL matches frontend fallback after clearing a translation', async ({ page, admin, request }) => {
+	const query = `{
+		viewer { id }
+		fr: themeSettings(language: "fr") { siteDescription }
+		en: themeSettings(language: "en") { siteDescription }
+	}`;
+	for (const [lang, text] of [['all', 'Shared copy'], ['fr', 'Texte français'], ['en', 'English copy']]) {
+		await edit(admin, lang);
+		await page.fill(description, text);
+		await save(page);
+	}
+	const before = await graphql(request, query);
+	expect(before.en.siteDescription).toBe('English copy');
+	expect(before.fr.siteDescription).toBe('Texte français');
+
+	await edit(admin, 'en');
+	await page.fill(description, '');
+	await save(page);
+	const after = await graphql(request, query);
+	expect(after.fr).toEqual(before.fr);
+	expect(after.en.siteDescription).toBe('Shared copy');
+	const { current, strict } = await preview(page, 'en');
+	await expect(current.locator('dd').nth(1)).toHaveText(after.en.siteDescription);
+	await expect(strict.locator('dd').nth(1)).toBeEmpty();
+});
+
+test('WPGraphQL preserves an explicit false and a zero title', async ({ page, admin, request }) => {
+	for (const [lang, enabled, text] of [['all', true, 'Shared title'], ['fr', true, 'France'], ['en', false, '0']]) {
+		await edit(admin, lang);
+		await page.fill(title, text);
+		const feature = page.locator('#acf-field_enable_feature');
+		if (await feature.isChecked() !== enabled) {
+			await page.locator('[data-key="field_enable_feature"] .acf-switch').click();
+		}
+		await expect(feature).toBeChecked({ checked: enabled });
+		await save(page);
+	}
+	const data = await graphql(request, `{
+		viewer { id }
+		en: themeSettings(language: "EN") { siteTitle enableFeature }
+		fr: themeSettings(language: "fr") { siteTitle enableFeature }
+	}`);
+	expect(data.en).toEqual({ siteTitle: '0', enableFeature: false });
+	expect(data.fr).toEqual({ siteTitle: 'France', enableFeature: true });
 });

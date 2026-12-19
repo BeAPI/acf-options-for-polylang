@@ -19,10 +19,11 @@
 	},
 	"devDependencies": {
 		"@playwright/test": "1.66.1",
+		"@wordpress/e2e-test-utils-playwright": "3.5.1",
 		"@wordpress/env": "^10.0.0"
 	},
 	"engines": {
-		"node": ">=18.0.0",
+		"node": ">=22.19.0",
 		"npm": ">=8.0.0"
 	},
 	"repository": {
