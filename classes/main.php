@@ -16,6 +16,8 @@ class Main {
 	private static $untranslated_context_stack = [];
 
 	protected function init() {
+		add_action( 'acf/delete_value', [ Inheritance::class, 'deleted' ], 10, 3 );
+
 		// Prime only the WordPress option cache. ACF still resolves and formats every field.
 		if ( function_exists( 'wp_prime_option_caches' ) ) {
 			$cache = new Option_Cache();
@@ -187,34 +189,12 @@ class Main {
 			return $value;
 		}
 
-		$has_localized_value = ! $is_localized_option || $this->has_stored_value( $post_id, $field );
+		if ( $is_localized_option && ! empty( $field['key'] ) && Inheritance::customized( $post_id, $field ) ) {
+			return $value;
+		}
 
-		/**
-		 * According to his type, check the value to be not an empty string.
-		 * While false or 0 could be returned, so "empty" method could not be here useful.
-		 *
-		 * @see   https://github.com/atomicorange : Thx to atomicorange for the issue
-		 *
-		 * @since 1.0.1
-		 */
-		if ( $has_localized_value && ! is_null( $value ) ) {
-			if ( is_array( $value ) ) {
-				// Get from array all the not empty strings
-				$is_empty = array_filter(
-					$value,
-					function ( $value_c ) {
-						return '' !== $value_c;
-					}
-				);
-
-				if ( ! empty( $is_empty ) ) { // Not an array of empty values
-					return $value;
-				}
-			} elseif ( 'repeater' !== $field['type'] ) {
-				if ( '' !== $value ) { // Not an empty string
-					return $value;
-				}
-			}
+		if ( Inheritance::has_value( $value, $field ) && ( ! $is_localized_option || Inheritance::stored( $post_id, $field ) ) ) {
+			return $value;
 		}
 
 		/**
@@ -234,35 +214,6 @@ class Main {
 		add_filter( 'acf/load_value', [ $this, 'get_default_value' ], 10, 3 );
 
 		return $value;
-	}
-
-	/**
-	 * Whether a value is stored in database for the given post id and field.
-	 *
-	 * Reads the raw metadata, before ACF applies the field `default_value`.
-	 *
-	 * @param string|int $post_id ACF post id, e.g. `options_fr_FR`.
-	 * @param array      $field   ACF field array.
-	 *
-	 * @return bool
-	 * @since 2.0.0
-	 */
-	private function has_stored_value( $post_id, $field ): bool {
-		if ( empty( $field['name'] ) ) {
-			return true;
-		}
-
-		// ACF 6.4+.
-		if ( function_exists( 'acf_get_metadata_by_field' ) ) {
-			return null !== acf_get_metadata_by_field( $post_id, $field );
-		}
-
-		if ( function_exists( 'acf_get_metadata' ) ) {
-			return null !== acf_get_metadata( $post_id, $field['name'] );
-		}
-
-		// Unknown ACF API: keep the historical behaviour.
-		return true;
 	}
 
 	/**
