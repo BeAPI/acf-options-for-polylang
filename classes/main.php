@@ -180,6 +180,13 @@ class Main {
 		 * @since 2.0.0
 		 */
 		$is_localized_option = is_string( $post_id ) && $post_id !== $original_post_id;
+
+		// ACF loads subfields only after selecting a row. Its index cannot identify a shared translation.
+		// Leave fallback to the repeater itself when the localized list is missing or empty.
+		if ( $is_localized_option && ! empty( $field['parent_repeater'] ) ) {
+			return $value;
+		}
+
 		$has_localized_value = ! $is_localized_option || $this->has_stored_value( $post_id, $field );
 
 		/**

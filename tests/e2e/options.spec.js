@@ -20,6 +20,7 @@ async function edit(admin, lang) {
 	await admin.visitAdminPage('admin.php', 'page=theme-general-settings&lang=' + lang);
 	const message = { all: 'untranslated options', fr: 'Français', en: 'English' };
 	await expect(admin.page.locator(notice)).toContainText(message[lang]);
+	await expect(admin.page.locator(notice)).toContainText('language switcher');
 }
 
 async function save(page) {
@@ -38,6 +39,9 @@ async function preview(page, lang) {
 }
 
 test('the toolbar switches languages and each title survives a reload', async ({ page, admin }) => {
+	await edit(admin, 'all');
+	await page.fill(title, 'Shared team');
+	await save(page);
 	await edit(admin, 'fr');
 	await page.fill(title, 'Équipe française');
 	await save(page);
@@ -50,8 +54,13 @@ test('the toolbar switches languages and each title survives a reload', async ({
 	await expect(page.locator(title)).toHaveValue('English team');
 	await edit(admin, 'fr');
 	await expect(page.locator(title)).toHaveValue('Équipe française');
+	await edit(admin, 'all');
+	await expect(page.locator(title)).toHaveValue('Shared team');
+	await page.fill(title, 'Updated team');
+	await save(page);
 	for (const [lang, text] of [['fr', 'Équipe française'], ['en', 'English team']]) {
-		const { current, strict } = await preview(page, lang);
+		const { current, strict, shared } = await preview(page, lang);
+		await expect(shared.locator('dd').first()).toHaveText('Updated team');
 		await expect(current.locator('dd').first()).toHaveText(text);
 		await expect(strict.locator('dd').first()).toHaveText(text);
 	}
@@ -99,12 +108,17 @@ async function graphql(request, query) {
 	return result.data;
 }
 
-test('WPGraphQL leaves the ACF group out of the anonymous schema', async ({ request }) => {
+test('WPGraphQL leaves the ACF group out of the anonymous schema', async ({ page, admin, request }) => {
+	await edit(admin, 'fr');
+	await page.fill(title, 'Preserved title');
+	await save(page);
 	const response = await request.post('/?graphql', {
 		data: { query: '{ themeSettings(language: "fr") { contactEmail } }' },
 	});
 	const result = await response.json();
 	expect(result.errors[0].message).toContain('Cannot query field "themeSettings"');
+	const { strict } = await preview(page, 'fr');
+	await expect(strict.locator('dd').first()).toHaveText('Preserved title');
 });
 
 test('WPGraphQL matches frontend fallback after clearing a translation', async ({ page, admin, request }) => {
@@ -131,6 +145,8 @@ test('WPGraphQL matches frontend fallback after clearing a translation', async (
 	await save(page);
 	const after = await graphql(request, query);
 	expect(after.fr).toEqual(before.fr);
+	expect(after.again).toBe(before.fr);
+	expect(after.unknown).toBeNull();
 	expect(after.en).toBe('Shared copy');
 	const { current, strict } = await preview(page, 'en');
 	await expect(current.locator('dd').nth(1)).toHaveText(after.en);

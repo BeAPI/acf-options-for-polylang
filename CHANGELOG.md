@@ -50,6 +50,7 @@
 * All code complies with WordPress Coding Standards
 
 ### 🐛 Bug Fixes
+* Empty or missing fields in a translated repeater row no longer inherit values from a shared row at the same position. Missing or empty repeaters still inherit the full shared list.
 * Fixed the "All languages" fallback being skipped when ACF had already replaced a missing per-language value by the field `default_value` (e.g. a true_false field with default 0 read as off in every language although enabled globally). The fallback now checks whether a value is stored for the language instead of testing the loaded value
 * Fixed coding standards violations (use __DIR__ instead of dirname(__FILE__))
 * Converted array() syntax to short [] syntax throughout codebase
