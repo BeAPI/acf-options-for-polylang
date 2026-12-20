@@ -156,8 +156,8 @@ class Test_Inheritance extends \WP_UnitTestCase {
 		$this->assertStringContainsString( '12, 15', $this->control( 'field_gallery' ) );
 		$this->assertStringContainsString( 'Yes', $this->control( 'field_enable_feature' ) );
 		$missing = $this->control( 'field_site_title' );
-		$this->assertStringContainsString( 'No shared value', $missing );
-		$this->assertStringContainsString( 'Customize', $missing );
+		$this->assertStringContainsString( 'No value in All languages', $missing );
+		$this->assertStringContainsString( 'Keep this language’s value, even if empty', $missing );
 	}
 
 	public function test_choices_require_a_localized_page_with_enabled_fallback_and_permission() {

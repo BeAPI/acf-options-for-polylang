@@ -121,7 +121,7 @@ class Admin {
 		$shared = acf_get_value( Helpers::original_option_id( $post_id ), $field );
 		$preview = $this->preview( $shared, $field );
 		$inherited = ! Inheritance::stored( $post_id, $field ) || ! Inheritance::has_value( $input['value'], $field );
-		$automatic = $inherited ? __( 'Automatic (inherited)', 'bea-acf-options-for-polylang' ) : __( 'Automatic (translated)', 'bea-acf-options-for-polylang' );
+		$automatic = $inherited ? __( 'Automatic · currently using All languages', 'bea-acf-options-for-polylang' ) : __( 'Automatic · currently using this translation', 'bea-acf-options-for-polylang' );
 		?>
 		<div class="aofp-choice">
 			<?php wp_nonce_field( $this->action( $post_id, $key ), "aofp_nonce[$key]", false ); ?>
@@ -129,14 +129,14 @@ class Admin {
 				<?php esc_html_e( 'Translation', 'bea-acf-options-for-polylang' ); ?>
 				<select aria-label="<?php echo esc_attr( $input['label'] . ' — ' . __( 'Translation', 'bea-acf-options-for-polylang' ) ); ?>" name="aofp[<?php echo esc_attr( $key ); ?>]">
 					<option value="auto"><?php echo esc_html( $automatic ); ?></option>
-					<option value="custom" <?php selected( $custom ); ?>><?php esc_html_e( 'Customize', 'bea-acf-options-for-polylang' ); ?></option>
-					<option value="shared"><?php esc_html_e( 'Use shared value', 'bea-acf-options-for-polylang' ); ?></option>
+					<option value="custom" <?php selected( $custom ); ?>><?php esc_html_e( 'Keep this language’s value, even if empty', 'bea-acf-options-for-polylang' ); ?></option>
+					<option value="shared"><?php esc_html_e( 'Remove translation and follow All languages', 'bea-acf-options-for-polylang' ); ?></option>
 				</select>
 			</label>
-			<p class="aofp-warning"><?php esc_html_e( 'Saving with “Use shared value” will delete this translation.', 'bea-acf-options-for-polylang' ); ?></p>
+			<p class="aofp-warning"><?php esc_html_e( 'Saving deletes this translation. Future changes in All languages will appear here.', 'bea-acf-options-for-polylang' ); ?></p>
 			<details <?php echo $inherited && ! $custom ? 'open' : ''; ?>>
-				<summary><?php esc_html_e( 'Shared value preview', 'bea-acf-options-for-polylang' ); ?></summary>
-				<div><?php echo esc_html( '' === $preview ? __( 'No shared value', 'bea-acf-options-for-polylang' ) : $preview ); ?></div>
+				<summary><?php esc_html_e( 'Preview from All languages', 'bea-acf-options-for-polylang' ); ?></summary>
+				<div><?php echo esc_html( '' === $preview ? __( 'No value in All languages', 'bea-acf-options-for-polylang' ) : $preview ); ?></div>
 			</details>
 		</div>
 		<?php

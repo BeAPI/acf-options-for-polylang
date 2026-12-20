@@ -56,9 +56,9 @@ A stored empty string cannot establish the editor’s intent. Preserve existing 
 
 ## Editing translations with F5
 
-- **Automatic** keeps legacy reads. Clearing translated text restores fallback. An untouched empty input or default toggle does not create a missing translation.
-- **Customize** keeps the saved local value even when empty. A repeater has one choice for the entire list.
-- **Use shared value** previews shared content separately. Saving deletes the translation and its ACF reference, clears customization and returns the field to automatic inheritance. Leaving without saving changes nothing.
+- **Automatic** shows which value is currently in use, either “All languages” or “this translation”. Clearing translated text restores fallback. An untouched empty input or default toggle does not create a missing translation.
+- **Keep this language’s value, even if empty** lets an editor intentionally clear a field. For a repeater, the choice applies to the entire list.
+- **Remove translation and follow All languages** previews shared content separately. Saving deletes the translation and its ACF reference, clears customization and returns the field to automatic inheritance. Leaving without saving changes nothing.
 
 The controls appear on localized options pages with fallback enabled. Every choice is tied to the page, language and field. A non-autoloaded WordPress option stores only customized field keys for each localized storage ID. Removing the last customization removes the option. There is no migration. ACF's `delete_field()` also clears customization. Switching the language attribute continues to select a separate set of storage keys.
 

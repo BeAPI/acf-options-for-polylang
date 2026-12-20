@@ -202,19 +202,26 @@ test('F5.1–4 and G2.7: cancel, customize and restore one translation', async (
 	await page.fill(title, 'Hello');
 	await page.fill(description, 'News');
 	await save(page);
-	await choice(page, 'site_title').selectOption('shared');
-	await expect(page.locator('[data-key="field_site_title"] .aofp-warning')).toContainText('delete this translation');
-	await expect(page.locator('[data-key="field_site_title"] details')).toBeVisible();
+	const titleChoice = choice(page, 'site_title');
+	const warning = page.locator('[data-key="field_site_title"] .aofp-warning');
+	await expect(titleChoice.locator('option:checked')).toHaveText('Automatic · currently using this translation');
+	await expect(warning).toBeHidden();
+	await titleChoice.selectOption({ label: 'Remove translation and follow All languages' });
+	await expect(warning).toBeVisible();
+	await expect(warning).toHaveText('Saving deletes this translation. Future changes in All languages will appear here.');
+	await expect(page.locator('[data-key="field_site_title"] summary')).toHaveText('Preview from All languages');
+	await expect(page.locator('[data-key="field_site_title"] details div')).toBeVisible();
 	await expect(page.locator('[data-key="field_site_title"] details div')).toHaveText('Welcome');
 	await page.reload();
 	await expect(page.locator(title)).toHaveValue('Hello');
 	await choice(page, 'site_title').selectOption('shared');
 	await save(page);
 	await expect(page.locator(title)).toHaveValue('');
-	await expect(choice(page, 'site_title').locator('option:checked')).toHaveText('Automatic (inherited)');
-	await choice(page, 'site_title').selectOption('custom');
+	await expect(titleChoice.locator('option:checked')).toHaveText('Automatic · currently using All languages');
+	await titleChoice.selectOption({ label: 'Keep this language’s value, even if empty' });
 	await save(page);
-	await expect(choice(page, 'site_title')).toHaveValue('custom');
+	await expect(titleChoice).toHaveValue('custom');
+	await expect(titleChoice.locator('option:checked')).toHaveText('Keep this language’s value, even if empty');
 	let blocks = await preview(page, 'en');
 	await expect(blocks.current.locator('dd').first()).toBeEmpty();
 	await expect(blocks.shared.locator('dd').first()).toHaveText('Welcome');
@@ -232,7 +239,7 @@ test('F5.1–4 and G2.7: cancel, customize and restore one translation', async (
 	await page.fill(description, '');
 	await save(page);
 	await page.reload();
-	await expect(choice(page, 'site_title').locator('option:checked')).toHaveText('Automatic (inherited)');
+	await expect(titleChoice.locator('option:checked')).toHaveText('Automatic · currently using All languages');
 	await expect(choice(page, 'site_description')).toHaveValue('custom');
 	blocks = await preview(page, 'en');
 	await expect(blocks.current.locator('dd').first()).toHaveText('Home');
@@ -268,12 +275,16 @@ test('F4.3 and F5.6: one choice controls all rows and the preview never populate
 	await expect(output).toContainText('Second link');
 	await expect(output.locator('input,textarea,select')).toHaveCount(0);
 	await save(page);
+	await waitForEditor(page);
 	await expect(rows).toHaveCount(0);
 	await repeater.locator('[data-event="add-row"]').last().click();
 	await rows.first().locator('[data-name="label"] input').fill('Local link');
 	await save(page);
-	await mode.selectOption('custom');
-	await rows.first().hover();
+	await waitForEditor(page);
+	await mode.selectOption({ label: 'Keep this language’s value, even if empty' });
+	// Scrolling after hover hides ACF's row actions when the row is partly offscreen.
+	await rows.first().evaluate(row => row.scrollIntoView({ block: 'center', behavior: 'instant' }));
+	await rows.first().locator('.acf-row-handle.remove').hover();
 	await rows.first().locator('[data-event="remove-row"]').click();
 	await page.locator('.acf-tooltip [data-event="confirm"]').click();
 	await expect(rows).toHaveCount(0);
@@ -287,3 +298,9 @@ test('F4.3 and F5.6: one choice controls all rows and the preview never populate
 	await save(page);
 	await expect((await preview(page, 'en')).current.locator('dd').last().locator('a')).toHaveCount(2);
 });
+
+async function waitForEditor(page) {
+	// The success notice can render before ACF attaches its repeater handlers.
+	await page.waitForLoadState('load');
+	await page.evaluate(() => new Promise(resolve => window.jQuery(() => resolve())));
+}
