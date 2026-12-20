@@ -43,5 +43,5 @@ The site example SHALL require a Polylang slug, read only the requested field fr
 - **THEN** `publicSiteDescription(language: "en")` and the English site both return “Welcome”.
 
 #### Scenario: Intentionally empty text under the proposed F2 behavior
-- **WHEN** the English description is cleared after selecting “Customize” and the shared value is “Welcome”
+- **WHEN** the English description is cleared after selecting “Keep this language’s value, even if empty” and the shared value is “Welcome”
 - **THEN** `publicSiteDescription(language: "en")` returns an empty string, matching the English site, while a language without a translation receives “Welcome”.

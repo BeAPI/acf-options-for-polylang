@@ -13,8 +13,8 @@ This review uses `master` at `f7bed6f`. User documentation defines the public be
 
 - **#108** fixes confusion between post IDs and options pages on PHP 7.4. At the baseline, `tests/Test_Main.php:195` checks that integers stay intact and `tests/Test_Helpers.php:138` checks detection of a registered numeric string. The second test covers detection only.
 - **#109** replaces the dedicated Compose setup with wp-env. See [TESTING.md](../../../TESTING.md) for PHPUnit and Playwright instructions. Read behavior is unchanged.
-- **#110** uses `.wp-env.json` to load the GraphQL example only on the tests site. Check G1 on the development site without the example as well. G2 covers only the example. Its resolver delegates to ACF, so intentionally empty values depend on the future F2 behavior.
-- These changes preserve fallback, shared reads and the current editor form. The F5 preview and inheritance controls still require implementation.
+- **#110** uses `.wp-env.json` to load the GraphQL example only on the tests site. Check G1 on the development site without the example as well. G2 covers only the example. Its resolver delegates to ACF, so it honors the F2 choice.
+- These changes preserve fallback, shared reads and the current editor form. F5 adds the controls described below.
 
 ## Goals / Non-Goals
 
@@ -33,7 +33,7 @@ The shared value belongs to the same field on the unsuffixed page ID. The primar
 
 ## Risks / Trade-offs
 
-ACF can return the same result for a missing field and a cleared field. The editor’s choice must be captured at save time. The storage format remains undecided. Sites that used PR #103 should inventory previous queries and potentially exposed values and rotate any exposed credentials.
+ACF can return the same result for a missing field and a cleared field. The editor’s choice must be captured at save time. The plugin stores customized field keys separately from the native ACF options. Sites that used PR #103 should inventory previous queries and potentially exposed values and rotate any exposed credentials.
 
 ## Test review at f7bed6f
 
@@ -53,6 +53,14 @@ Retain the functional checks for false versus missing values, deletion via `dele
 ## Backward compatibility
 
 A stored empty string cannot establish the editor’s intent. Preserve existing output until the first explicit choice is saved for that field, page and language. Do not migrate data automatically. Preserve stored false and zero values.
+
+## Editing translations with F5
+
+- **Automatic** shows which value is currently in use, either “All languages” or “this translation”. Clearing translated text restores fallback. An untouched empty input or default toggle does not create a missing translation.
+- **Keep this language’s value, even if empty** lets an editor intentionally clear a field. For a repeater, the choice applies to the entire list.
+- **Remove translation and follow All languages** previews shared content separately. Saving deletes the translation and its ACF reference, clears customization and returns the field to automatic inheritance. Leaving without saving changes nothing.
+
+The controls appear on localized options pages with fallback enabled. Every choice is tied to the page, language and field. A non-autoloaded WordPress option stores only customized field keys for each localized storage ID. Removing the last customization removes the option. There is no migration. ACF's `delete_field()` also clears customization. Switching the language attribute continues to select a separate set of storage keys.
 
 ## REST language selection (L6)
 

@@ -1,0 +1,285 @@
+<?php
+namespace BEA\ACF_Options_For_Polylang\Tests;
+
+use BEA\ACF_Options_For_Polylang\Admin;
+
+class Test_Inheritance extends \WP_UnitTestCase {
+	private const PAGE = 'theme-general-settings';
+	private $previous;
+	private $admin;
+
+	public function set_up() {
+		parent::set_up();
+		global $plugin_page;
+		$this->previous = [ PLL()->curlang, $plugin_page, $_POST, get_current_user_id() ]; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Preserve test state.
+		$plugin_page = self::PAGE;
+		wp_set_current_user( self::factory()->user->create( [ 'role' => 'editor' ] ) );
+		Admin::destroy();
+		$this->admin = Admin::get_instance();
+		$this->language( 'en' );
+	}
+
+	public function tear_down() {
+		global $plugin_page;
+		list( PLL()->curlang, $plugin_page, $_POST, $user ) = $this->previous;
+		wp_set_current_user( $user );
+		set_current_screen( 'front' );
+		acf_get_store( 'values' )->reset();
+		parent::tear_down();
+	}
+
+	private function language( $slug ) {
+		PLL()->curlang = $slug ? PLL()->model->get_language( $slug ) : false;
+		set_current_screen( 'front' );
+		acf_get_store( 'values' )->reset();
+	}
+
+	private function control( $key ) {
+		set_current_screen( 'toplevel_page_' . self::PAGE );
+		$field = acf_get_field( $key );
+		$field['value'] = acf_get_value( acf_get_valid_post_id( self::PAGE ), $field );
+		ob_start();
+		$this->admin->render_choice( acf_prepare_field( $field ) );
+		return ob_get_clean();
+	}
+
+	private function form( $choices, $values ) {
+		$_POST = [
+			'aofp' => $choices,
+			'acf' => $values,
+		];
+		foreach ( $choices as $key => $choice ) {
+			$html = $this->control( $key );
+			$this->assertSame( 1, preg_match( '/name="aofp_nonce\[' . $key . '\]" value="([^"]+)"/', $html, $match ), $html );
+			$_POST['aofp_nonce'][ $key ] = $match[1];
+		}
+	}
+
+	private function save() {
+		acf_save_post( acf_get_valid_post_id( self::PAGE ) );
+		$this->language( 'en' );
+	}
+
+	public function test_custom_empty_text_and_gallery_survive_shared_updates() {
+		$this->language( false );
+		update_field( 'field_site_title', 'Welcome', self::PAGE );
+		update_field( 'field_site_description', 'Shared copy', self::PAGE );
+		update_field( 'field_gallery', [ 19 ], self::PAGE );
+		update_field( 'field_site_title', 'Other page', 'options' );
+		$this->language( 'en' );
+		update_field( 'field_gallery', [ 22 ], self::PAGE );
+		$this->form(
+			[
+				'field_site_title' => 'custom',
+				'field_gallery' => 'custom',
+			],
+			[
+				'field_site_title' => '',
+				'field_gallery' => '',
+			]
+		);
+		$this->save();
+		$this->language( false );
+		update_field( 'field_site_title', 'Home', self::PAGE );
+		update_field( 'field_gallery', [ 12, 15 ], self::PAGE );
+		$this->language( 'en' );
+		$this->assertSame( '', get_field( 'site_title', self::PAGE ) );
+		$this->assertEmpty( get_field( 'gallery', self::PAGE, false ) );
+		$this->assertSame( 'Shared copy', get_field( 'site_description', self::PAGE ) );
+		$this->assertSame( 'Other page', get_field( 'site_title', 'options' ) );
+		$this->language( 'fr' );
+		update_field( 'field_site_title', '', self::PAGE );
+		$this->assertSame( 'Home', get_field( 'site_title', self::PAGE ) );
+		$this->assertSame( [ 12, 15 ], array_map( 'intval', get_field( 'gallery', self::PAGE, false ) ) );
+		$this->language( 'en' );
+		$this->form( [ 'field_site_title' => 'shared' ], [ 'field_site_title' => 'ignored' ] );
+		$this->save();
+		$this->assertFalse( get_option( self::PAGE . '_en_US_site_title' ) );
+		$this->assertFalse( get_option( '_' . self::PAGE . '_en_US_site_title' ) );
+		$this->assertSame( 'Home', get_field( 'site_title', self::PAGE ) );
+		$this->assertEmpty( get_field( 'gallery', self::PAGE, false ) );
+		delete_field( 'field_gallery', self::PAGE );
+		$this->assertSame( [ 12, 15 ], array_map( 'intval', get_field( 'gallery', self::PAGE, false ) ) );
+	}
+
+	public function test_untouched_inputs_do_not_store_defaults() {
+		acf_add_local_field(
+			[
+				'key' => 'field_f5_phone',
+				'name' => 'phone',
+				'type' => 'text',
+				'parent' => 'group_theme_settings',
+			]
+		);
+		$this->language( false );
+		update_field( 'field_site_title', 'Welcome', self::PAGE );
+		update_field( 'field_enable_feature', 1, self::PAGE );
+		$this->language( 'en' );
+		$values = [
+			'field_site_title' => '',
+			'field_enable_feature' => '0',
+			'field_f5_phone' => '555',
+		];
+		$this->form( array_fill_keys( array_keys( $values ), 'auto' ), $values );
+		$this->save();
+		$this->assertSame( '555', get_field( 'phone', self::PAGE ) );
+		$this->assertFalse( get_option( self::PAGE . '_en_US_site_title' ) );
+		$this->assertFalse( get_option( self::PAGE . '_en_US_enable_feature' ) );
+		$this->assertTrue( get_field( 'enable_feature', self::PAGE ) );
+		$this->assertSame( 'Welcome', get_field( 'site_title', self::PAGE ) );
+	}
+
+	public function test_preview_escapes_shared_rows_and_reports_absence() {
+		$this->language( false );
+		update_field(
+			'field_links_repeater',
+			[
+				[
+					'field_link_label' => '<b>First</b>',
+					'field_link_url' => 'https://example.org/a',
+				],
+				[
+					'field_link_label' => 'Second',
+					'field_link_url' => 'https://example.org/b',
+				],
+			],
+			self::PAGE
+		);
+		update_field( 'field_enable_feature', 1, self::PAGE );
+		update_field( 'field_gallery', [ 12, 15 ], self::PAGE );
+		$this->language( 'en' );
+		$this->admin->enqueue();
+		$this->assertTrue( wp_script_is( 'bea-aofp-choices' ) );
+		$html = $this->control( 'field_links_repeater' );
+		$this->assertStringContainsString( '&lt;b&gt;First&lt;/b&gt;', $html );
+		$this->assertStringContainsString( 'https://example.org/b', $html );
+		$this->assertStringContainsString( '12, 15', $this->control( 'field_gallery' ) );
+		$this->assertStringContainsString( 'Yes', $this->control( 'field_enable_feature' ) );
+		$missing = $this->control( 'field_site_title' );
+		$this->assertStringContainsString( 'No value in All languages', $missing );
+		$this->assertStringContainsString( 'Keep this language’s value, even if empty', $missing );
+	}
+
+	public function test_choices_require_a_localized_page_with_enabled_fallback_and_permission() {
+		$this->language( false );
+		$this->assertSame( '', $this->control( 'field_site_title' ) );
+		$this->language( 'en' );
+		add_filter( 'bea.aofp.get_default', '__return_false' );
+		$this->assertSame( '', $this->control( 'field_site_title' ) );
+		remove_filter( 'bea.aofp.get_default', '__return_false' );
+		add_filter( 'bea.aofp.get_default_enable', '__return_false' );
+		$this->assertSame( '', $this->control( 'field_site_title' ) );
+		remove_filter( 'bea.aofp.get_default_enable', '__return_false' );
+		wp_set_current_user( 0 );
+		$this->assertSame( '', $this->control( 'field_site_title' ) );
+	}
+
+	public function test_choice_cannot_be_replayed_for_another_language() {
+		$this->form( [ 'field_site_title' => 'shared' ], [ 'field_site_title' => 'Hello' ] );
+		$this->language( 'fr' );
+		update_field( 'field_site_title', 'Bonjour', self::PAGE );
+		$this->admin->save_choices( self::PAGE . '_fr_FR' );
+		$this->assertSame( 'Bonjour', get_option( self::PAGE . '_fr_FR_site_title' ) );
+		$this->assertSame( 'Hello', $_POST['acf']['field_site_title'] ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Inspect simulated input.
+	}
+
+	public function test_slug_storage_and_automatic_mode_after_customization() {
+		add_filter( 'bea.aofp.lang_attribute', static fn() => 'slug' );
+		$this->language( false );
+		update_field( 'field_site_title', 'Shared', self::PAGE );
+		$this->language( 'en' );
+		$this->form( [ 'field_site_title' => 'custom' ], [ 'field_site_title' => '' ] );
+		$this->save();
+		$this->assertSame( '', get_option( self::PAGE . '_en_site_title' ) );
+		$this->assertSame( '', get_field( 'site_title', self::PAGE ) );
+		$this->form( [ 'field_site_title' => 'auto' ], [ 'field_site_title' => '' ] );
+		$this->save();
+		$this->assertSame( 'Shared', get_field( 'site_title', self::PAGE ) );
+	}
+
+	public function test_password_is_never_previewed() {
+		acf_add_local_field(
+			[
+				'key' => 'field_f5_password',
+				'name' => 'f5_password',
+				'type' => 'password',
+				'parent' => 'group_theme_settings',
+			]
+		);
+		$this->language( false );
+		update_field( 'field_f5_password', 'sensitive', self::PAGE );
+		$this->language( 'en' );
+		$html = $this->control( 'field_f5_password' );
+		$this->assertStringContainsString( 'Protected value', $html );
+		$this->assertStringNotContainsString( 'sensitive', $html );
+	}
+
+	public function test_disabled_page_renders_local_input_without_choice() {
+		set_current_screen( 'toplevel_page_' . self::PAGE );
+		update_field( 'field_site_title', 'Local', self::PAGE );
+		add_filter( 'bea.aofp.get_default', static fn( $enabled, $page ) => self::PAGE !== $page, 10, 2 );
+		ob_start();
+		acf_render_fields( [ acf_get_field( 'field_site_title' ) ], acf_get_valid_post_id( self::PAGE ) );
+		$html = ob_get_clean();
+		$this->assertStringContainsString( 'value="Local"', $html );
+		$this->assertStringNotContainsString( 'aofp-choice', $html );
+		$this->assertStringNotContainsString( 'readonly', $html );
+	}
+
+	public function test_group_inside_repeater_never_inherits_by_row_position() {
+		acf_add_local_field_group(
+			[
+				'key' => 'group_nested_links',
+				'title' => 'Nested links',
+				'fields' => [
+					[
+						'key' => 'field_nested_links',
+						'name' => 'nested_links',
+						'type' => 'repeater',
+						'sub_fields' => [
+							[
+								'key' => 'field_link_details',
+								'name' => 'details',
+								'type' => 'group',
+								'sub_fields' => [
+									[
+										'key' => 'field_details_label',
+										'name' => 'label',
+										'type' => 'text',
+									],
+									[
+										'key' => 'field_details_note',
+										'name' => 'note',
+										'type' => 'text',
+									],
+								],
+							],
+						],
+					],
+				],
+			]
+		);
+		$this->language( false );
+		$details = [
+			'field_details_label' => 'A',
+			'field_details_note' => 'Global',
+		];
+		update_field( 'field_nested_links', [ [ 'field_link_details' => $details ] ], self::PAGE );
+		$this->language( 'en' );
+		$this->assertSame( 'Global', get_field( 'nested_links', self::PAGE )[0]['details']['note'] );
+
+		$details = [
+			'field_details_label' => 'C',
+			'field_details_note' => '',
+		];
+		$rows = [ [ 'field_link_details' => $details ] ];
+		foreach ( [ 'auto', 'custom' ] as $mode ) {
+			$this->form( [ 'field_nested_links' => $mode ], [ 'field_nested_links' => $rows ] );
+			$this->save();
+			$this->assertSame( '', get_option( self::PAGE . '_en_US_nested_links_0_details_note' ) );
+			$row = get_field( 'nested_links', self::PAGE )[0];
+			$this->assertSame( 'C', $row['details']['label'] );
+			$this->assertSame( '', $row['details']['note'], $mode );
+		}
+	}
+}

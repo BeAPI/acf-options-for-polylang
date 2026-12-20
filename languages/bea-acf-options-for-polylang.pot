@@ -38,6 +38,42 @@ msgstr ""
 msgid "Use the language switcher in the admin bar to change the language."
 msgstr ""
 
+#: classes/admin.php:83
+msgid "Protected value"
+msgstr ""
+
+#: classes/admin.php:124
+msgid "Automatic · currently using All languages"
+msgstr ""
+
+#: classes/admin.php:124
+msgid "Automatic · currently using this translation"
+msgstr ""
+
+#: classes/admin.php:129 classes/admin.php:130
+msgid "Translation"
+msgstr ""
+
+#: classes/admin.php:132
+msgid "Keep this language’s value, even if empty"
+msgstr ""
+
+#: classes/admin.php:133
+msgid "Remove translation and follow All languages"
+msgstr ""
+
+#: classes/admin.php:136
+msgid "Saving deletes this translation. Future changes in All languages will appear here."
+msgstr ""
+
+#: classes/admin.php:138
+msgid "Preview from All languages"
+msgstr ""
+
+#: classes/admin.php:139
+msgid "No value in All languages"
+msgstr ""
+
 #: classes/requirements.php:16
 msgid "Advanced Custom Fields and Polylang are required plugins."
 msgstr ""

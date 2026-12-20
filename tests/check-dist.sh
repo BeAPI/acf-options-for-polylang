@@ -6,7 +6,7 @@ export LC_ALL=C
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-git ls-files -- autoload.php bea-acf-options-for-polylang.php functions.php classes/ languages/ license.txt readme.txt | sort > "$work/expected"
+git ls-files -- autoload.php bea-acf-options-for-polylang.php functions.php assets/ classes/ languages/ license.txt readme.txt | sort > "$work/expected"
 rsync -rc --exclude-from=.distignore ./ "$work/trunk/"
 (cd "$work/trunk" && find . -type f | sed 's|^\./||' | sort) > "$work/wordpress"
 diff -u "$work/expected" "$work/wordpress"

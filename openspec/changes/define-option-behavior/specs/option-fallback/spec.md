@@ -20,7 +20,7 @@ For each public field the plugin SHALL use the applicable translation first, the
 - **THEN** reading the field by name returns the object for post 42 in the configured ACF format.
 
 ### Requirement: F2 — Empty values and explicit choices
-The plugin SHALL preserve existing fallback rules until an editor saves an explicit choice for the field and language. Only a saved “Customize” choice under F5 preserves an intentionally empty value.
+The plugin SHALL preserve existing fallback rules until an editor saves an explicit choice for the field and language. Only a saved “Keep this language’s value, even if empty” choice under F5 preserves an intentionally empty value.
 
 #### Scenario: Upgrade without intervention
 - **WHEN** before an upgrade the empty English title and gallery inherit shared values while the boolean false and the text `"0"` are local
@@ -31,11 +31,11 @@ The plugin SHALL preserve existing fallback rules until an editor saves an expli
 - **THEN** the English site displays the shared title and follows subsequent changes to it.
 
 #### Scenario: Scope of an explicit choice
-- **WHEN** only the English title is set to “Customize” with empty text
+- **WHEN** only the English title is set to “Keep this language’s value, even if empty” with empty text
 - **THEN** the empty French title and English description continue to inherit shared values in the absence of an explicit choice.
 
 #### Scenario: Intentional clearing
-- **WHEN** an editor selects “Customize” for the English title and gallery, clears both and saves, then the shared values change to “Home” and images 12 and 15
+- **WHEN** an editor selects “Keep this language’s value, even if empty” for the English title and gallery, clears both and saves, then the shared values change to “Home” and images 12 and 15
 - **THEN** English retains an empty title and gallery while a language without local entries inherits the new values.
 
 #### Scenario: Saving untouched fields
@@ -77,14 +77,14 @@ For an explicitly customized repeater the plugin SHALL use a single set of rows 
 - **THEN** only C → 18 appears and its note remains empty.
 
 #### Scenario: Intentionally removing all rows
-- **WHEN** an editor selects “Customize” for the repeater, removes the last English row and saves while two shared rows exist
+- **WHEN** an editor selects “Keep this language’s value, even if empty” for the repeater, removes the last English row and saves while two shared rows exist
 - **THEN** the English repeater remains empty after reloading.
 
 ### Requirement: F5 — Returning to shared values
-When fallback is enabled the plugin SHALL offer “Use shared value” and “Customize” for each translatable field. Opening or saving a page without changing this choice SHALL preserve legacy behavior. Each choice applies to the current language and covers the entire repeater where applicable.
+When fallback is enabled the plugin SHALL offer “Remove translation and follow All languages” and “Keep this language’s value, even if empty” for each translatable field. Opening or saving a page without changing this choice SHALL preserve legacy behavior. Each choice applies to the current language and covers the entire repeater where applicable.
 
 #### Scenario: Returning after an explicit empty value
-- **WHEN** the English title is intentionally empty, the English subtitle is “News” and the editor selects “Use shared value” for the title and saves
+- **WHEN** the English title is intentionally empty, the English subtitle is “News” and the editor selects “Remove translation and follow All languages” for the title and saves
 - **THEN** English follows the shared title and future changes to it, the subtitle stays “News” and French remains unchanged.
 
 #### Scenario: Visible state
@@ -92,11 +92,11 @@ When fallback is enabled the plugin SHALL offer “Use shared value” and “Cu
 - **THEN** the editor can distinguish the two states without visiting the public site.
 
 #### Scenario: Empty value without a previous translation
-- **WHEN** the English title inherits “Welcome” and the editor selects “Customize” and saves without entering text
+- **WHEN** the English title inherits “Welcome” and the editor selects “Keep this language’s value, even if empty” and saves without entering text
 - **THEN** the English title is intentionally empty and the shared title remains unchanged.
 
 #### Scenario: Canceling a return to the shared value
-- **WHEN** the English title is “Hello” and the editor selects “Use shared value”
+- **WHEN** the English title is “Hello” and the editor selects “Remove translation and follow All languages”
 - **THEN** a warning explains that saving will delete the translation. Leaving without saving preserves “Hello”.
 
 #### Scenario: Fallback unavailable
@@ -104,9 +104,9 @@ When fallback is enabled the plugin SHALL offer “Use shared value” and “Cu
 - **THEN** the field remains directly editable and no inheritance choice appears.
 
 #### Scenario: Shared value preview
-- **WHEN** “Use shared value” is selected for a shared title of “Welcome” and a shared repeater containing two links
+- **WHEN** “Remove translation and follow All languages” is selected for a shared title of “Welcome” and a shared repeater containing two links
 - **THEN** the editor sees a read-only preview of “Welcome” and both links separate from local inputs. Saving copies none of these values into the translation.
 
 #### Scenario: No shared content
 - **WHEN** a field inherits but has neither a shared value nor an ACF default
-- **THEN** the preview indicates that the shared value is missing and the editor can still select “Customize”.
+- **THEN** the preview indicates that the shared value is missing and the editor can still select “Keep this language’s value, even if empty”.

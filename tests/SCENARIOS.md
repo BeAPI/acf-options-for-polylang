@@ -1,22 +1,26 @@
 # OpenSpec scenario coverage
 
-**46 passed, 0 failed, 5 depend on F5 and 7 are in F5.** All 46 scenarios that can run without the new editor controls have automated checks. The remaining 12 are outside this run. They are not passing tests.
+**All 58 scenarios passed.** The F5 checks cover the editor, saved values and public reads. The legacy clearing checks still run separately.
 
 The matrix follows the 58 scenarios in the [approved proposal](../openspec/changes/define-option-behavior/proposal.md). Each ID combines a requirement and the scenario position within it. Follow the scenario link for its acceptance criteria and the evidence links for the assertions. Several tests can support one scenario and one test can cover several scenarios.
 
-| Capability | Scenarios | Passed | Failed | Needs F5 | Excluded |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Localized options | 20 | 20 | 0 | 0 | 0 |
-| Fallback | 24 | 13 | 0 | 4 | 7 |
-| Untranslated context | 4 | 4 | 0 | 0 | 0 |
-| GraphQL | 10 | 9 | 0 | 1 | 0 |
-| **Total** | **58** | **46** | **0** | **5** | **7** |
+| Capability | Scenarios | Passed | Failed |
+| --- | ---: | ---: | ---: |
+| Localized options | 20 | 20 | 0 |
+| Fallback | 24 | 24 | 0 |
+| Untranslated context | 4 | 4 | 0 |
+| GraphQL | 10 | 10 | 0 |
+| **Total** | **58** | **58** | **0** |
+
+## Regression checks for F5
+
+Run `npm run test:unit -- --filter Test_Inheritance` and `npm run test:e2e -- --grep F5` after starting wp-env. The WordPress tests submit the controls through ACF's save hooks. The browser tests use the options page and read the results through new frontend and anonymous GraphQL requests.
 
 ## Regression check for F4.2
 
 On `master` at `61f7ea3`, an English row C with its own label and related post inherited the URL of shared row A at the same position. Both regression tests reproduce this on the test-only commit `5a9ff86`. One stores an empty URL using a locale suffix. The other omits the URL using a slug suffix.
 
-After the fix, both URLs stay empty. The slug test also verifies that a missing or empty repeater still inherits the entire shared list. Run `npm run test:functional -- --filter repeater` after starting wp-env to check both cases.
+After the fix, both URLs stay empty. The slug test also verifies that a missing or empty repeater still inherits the entire shared list. Run `npm run test:functional -- --filter repeater` after starting wp-env to check both cases. Run `npm run test:unit -- --filter test_group_inside_repeater` to check a group nested in a row with automatic fallback and an explicit local override.
 
 ## Verification scope
 
@@ -25,7 +29,7 @@ See [TESTING.md](../TESTING.md) for the commands. The local run used WordPress 7
 
 ## Localized options
 
-| ID | Scenario | Result | Test evidence | What the check establishes or needs |
+| ID | Scenario | Result | Test evidence | What the check establishes |
 | --- | --- | --- | --- | --- |
 | L1.1 | [Incomplete installation](../openspec/changes/define-option-behavior/specs/localized-options/spec.md#scenario-incomplete-installation) | Pass | [Bootstrap L15](cli/bootstrap.php#L15), [Requirements L57](Test_Requirements.php#L57) | Missing dependencies separately and together, old ACF, admin notices and preserved probe data. |
 | L2.1 | [Switching languages in the WordPress toolbar](../openspec/changes/define-option-behavior/specs/localized-options/spec.md#scenario-switching-languages-in-the-wordpress-toolbar) | Pass | [Playwright L41](e2e/options.spec.js#L41) | Save and reopen all three scopes, including toolbar selection and the scope notice. |
@@ -50,7 +54,7 @@ See [TESTING.md](../TESTING.md) for the commands. The local run used WordPress 7
 
 ## Fallback
 
-| ID | Scenario | Result | Test evidence | What the check establishes or needs |
+| ID | Scenario | Result | Test evidence | What the check establishes |
 | --- | --- | --- | --- | --- |
 | F1.1 | [Primary and shared languages are distinct](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-primary-and-shared-languages-are-distinct) | Pass | [ACF L163](functional/OptionsTest.php#L163) | Shared title, distinct primary title and local description remain independent. |
 | F1.2 | [Deleting a translation](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-deleting-a-translation) | Pass | [ACF L231](functional/OptionsTest.php#L231) | Deleting the English title restores public fallback and preserves French. |
@@ -58,28 +62,28 @@ See [TESTING.md](../TESTING.md) for the commands. The local run used WordPress 7
 | F1.4 | [Missing field reference](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-missing-field-reference) | Pass | [ACF L200](functional/OptionsTest.php#L200) | The shared reference resolves an object by name without a local reference. |
 | F2.1 | [Upgrade without intervention](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-upgrade-without-intervention) | Pass | [Bootstrap L75](cli/bootstrap.php#L75), [ACF L453](functional/OptionsTest.php#L453) | Read legacy text, gallery, false and zero and compare stored values and references. |
 | F2.2 | [Clearing a field under existing behavior](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-clearing-a-field-under-existing-behavior) | Pass | [ACF L438](functional/OptionsTest.php#L438), [Playwright L69](e2e/options.spec.js#L69) | Clearing through ACF or the editor retains live inheritance. |
-| F2.3 | [Scope of an explicit choice](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-scope-of-an-explicit-choice) | Needs F5 | — | Requires a saved per-language customization choice. |
-| F2.4 | [Intentional clearing](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-intentional-clearing) | Needs F5 | — | Requires intentional empty text and gallery choices. |
-| F2.5 | [Saving untouched fields](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-saving-untouched-fields) | Needs F5 | — | Requires an editor form that records which fields were customized. |
+| F2.3 | [Scope of an explicit choice](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-scope-of-an-explicit-choice) | Pass | [Inheritance L63](Test_Inheritance.php#L63) | An empty English title affects neither the description nor the other page or language. |
+| F2.4 | [Intentional clearing](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-intentional-clearing) | Pass | [Inheritance L63](Test_Inheritance.php#L63) | English stays empty after the shared title and gallery change. French inherits both. |
+| F2.5 | [Saving untouched fields](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-saving-untouched-fields) | Pass | [Inheritance L105](Test_Inheritance.php#L105) | Only the phone is saved. The title and toggle still inherit after submission of empty text and zero. |
 | F2.6 | [Explicit false and zero](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-explicit-false-and-zero) | Pass | [ACF L421](functional/OptionsTest.php#L421), [ACF L265](functional/OptionsTest.php#L265), [ACF L249](functional/OptionsTest.php#L249) | Numeric zero, text zero and false override nonempty shared values. |
 | F3.1 | [Field awaiting translation](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-field-awaiting-translation) | Pass | [ACF L231](functional/OptionsTest.php#L231), [Playwright L69](e2e/options.spec.js#L69) | The editor stays empty while the public page inherits the title. |
 | F3.2 | [Global opt-out](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-global-opt-out) | Pass | [ACF L181](functional/OptionsTest.php#L181) | Disable fallback on two pages while preserving local descriptions. |
 | F3.3 | [Page-specific opt-out](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-page-specific-opt-out) | Pass | [ACF L279](functional/OptionsTest.php#L279) | Only the unsuffixed target page loses fallback. |
 | F3.4 | [ACF AJAX read](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-acf-ajax-read) | Pass | [HTTP L54](e2e/rest.spec.js#L54) | Separate admin AJAX requests check the fallback switch. |
 | F4.1 | [No local rows](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-no-local-rows) | Pass | [ACF L73](functional/OptionsTest.php#L73) | Verify both rows in order and the related post IDs through the ACF loop. |
-| F4.2 | [Partial translation](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-partial-translation) | Pass | [ACF L112](functional/OptionsTest.php#L112), [ACF L473](functional/OptionsTest.php#L473), [Main L494](Test_Main.php#L494) | Empty and missing local URLs stay empty even when the shared row has a URL. |
-| F4.3 | [Intentionally removing all rows](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-intentionally-removing-all-rows) | Needs F5 | — | Requires explicit customization of the entire repeater. |
-| F5.1 | [Returning after an explicit empty value](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-returning-after-an-explicit-empty-value) | Excluded | — | Restore shared inheritance for one field. |
-| F5.2 | [Visible state](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-visible-state) | Excluded | — | Distinguish an empty override from an inherited field. |
-| F5.3 | [Empty value without a previous translation](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-empty-value-without-a-previous-translation) | Excluded | — | Save an empty override without a previous translation. |
-| F5.4 | [Canceling a return to the shared value](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-canceling-a-return-to-the-shared-value) | Excluded | — | Cancel without deleting the local translation. |
-| F5.5 | [Fallback unavailable](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-fallback-unavailable) | Excluded | — | Hide the choice when inheritance is unavailable. |
-| F5.6 | [Shared value preview](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-shared-value-preview) | Excluded | — | Preview values without copying them. |
-| F5.7 | [No shared content](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-no-shared-content) | Excluded | — | Show the absence of shared content. |
+| F4.2 | [Partial translation](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-partial-translation) | Pass | [ACF L112](functional/OptionsTest.php#L112), [ACF L473](functional/OptionsTest.php#L473), [Main L494](Test_Main.php#L494), [Inheritance L229](Test_Inheritance.php#L229) | Empty URLs and notes inside nested groups stay local even when the shared row has content. |
+| F4.3 | [Intentionally removing all rows](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-intentionally-removing-all-rows) | Pass | [Playwright L259](e2e/options.spec.js#L259) | Clear the final local row, reload, then return to the two shared rows. |
+| F5.1 | [Returning after an explicit empty value](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-returning-after-an-explicit-empty-value) | Pass | [Playwright L190](e2e/options.spec.js#L190), [Inheritance L63](Test_Inheritance.php#L63) | Returning one field removes its value and reference. Other translations survive and later shared edits appear. |
+| F5.2 | [Visible state](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-visible-state) | Pass | [Playwright L190](e2e/options.spec.js#L190) | Reopen the editor and distinguish an inherited title from an intentionally empty description. |
+| F5.3 | [Empty value without a previous translation](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-empty-value-without-a-previous-translation) | Pass | [Playwright L190](e2e/options.spec.js#L190) | Save an intentional empty value for a previously untranslated title. The shared title survives. |
+| F5.4 | [Canceling a return to the shared value](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-canceling-a-return-to-the-shared-value) | Pass | [Playwright L190](e2e/options.spec.js#L190) | Check the deletion warning, reload without saving and verify the translation survives. |
+| F5.5 | [Fallback unavailable](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-fallback-unavailable) | Pass | [Inheritance L217](Test_Inheritance.php#L217), [Inheritance L163](Test_Inheritance.php#L163), [Playwright L190](e2e/options.spec.js#L190) | All languages and pages without fallback keep editable inputs without a choice. |
+| F5.6 | [Shared value preview](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-shared-value-preview) | Pass | [Playwright L190](e2e/options.spec.js#L190), [Playwright L259](e2e/options.spec.js#L259) | Preview shared text and both links without editable preview inputs or a local copy. |
+| F5.7 | [No shared content](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-no-shared-content) | Pass | [Inheritance L132](Test_Inheritance.php#L132) | Show “No value in All languages” and the option to keep a local value. |
 
 ## Untranslated context
 
-| ID | Scenario | Result | Test evidence | What the check establishes or needs |
+| ID | Scenario | Result | Test evidence | What the check establishes |
 | --- | --- | --- | --- | --- |
 | C1.1 | [Cached reads in one request](../openspec/changes/define-option-behavior/specs/untranslated-context/spec.md#scenario-cached-reads-in-one-request) | Pass | [ACF L52](functional/OptionsTest.php#L52) | Cached reads with automatic fallback disabled restore the local title. |
 | C1.2 | [Missing shared value](../openspec/changes/define-option-behavior/specs/untranslated-context/spec.md#scenario-missing-shared-value) | Pass | [ACF L52](functional/OptionsTest.php#L52) | A local-only description stays unavailable in the shared context. |
@@ -88,7 +92,7 @@ See [TESTING.md](../TESTING.md) for the commands. The local run used WordPress 7
 
 ## GraphQL
 
-| ID | Scenario | Result | Test evidence | What the check establishes or needs |
+| ID | Scenario | Result | Test evidence | What the check establishes |
 | --- | --- | --- | --- | --- |
 | G1.1 | [Plugin and WPGraphQL alone](../openspec/changes/define-option-behavior/specs/graphql-options/spec.md#scenario-plugin-and-wpgraphql-alone) | Pass | [Schema L9](cli/graphql.php#L9) | No group or example fields on the development site. |
 | G1.2 | [Example enabled on the test site](../openspec/changes/define-option-behavior/specs/graphql-options/spec.md#scenario-example-enabled-on-the-test-site) | Pass | [Schema L13](cli/graphql.php#L13), [Schema L31](cli/graphql.php#L31) | Check the public field names, types and disallowed fields on the test site. |
@@ -99,4 +103,4 @@ See [TESTING.md](../TESTING.md) for the commands. The local run used WordPress 7
 | G2.4 | [Read failure](../openspec/changes/define-option-behavior/specs/graphql-options/spec.md#scenario-read-failure) | Pass | [Schema L56](cli/graphql.php#L56) | Restore the unset language after a forced exception during an ACF read. |
 | G2.5 | [Strict types](../openspec/changes/define-option-behavior/specs/graphql-options/spec.md#scenario-strict-types) | Pass | [Playwright L156](e2e/options.spec.js#L156), [Schema L56](cli/graphql.php#L56) | Keep false and text zero, return null for an unexpected array. |
 | G2.6 | [Clearing a field under existing behavior](../openspec/changes/define-option-behavior/specs/graphql-options/spec.md#scenario-clearing-a-field-under-existing-behavior) | Pass | [Playwright L124](e2e/options.spec.js#L124) | GraphQL and the public site use the same shared description after clearing. |
-| G2.7 | [Intentionally empty text under the proposed F2 behavior](../openspec/changes/define-option-behavior/specs/graphql-options/spec.md#scenario-intentionally-empty-text-under-the-proposed-f2-behavior) | Needs F5 | — | Requires an intentionally empty description saved via F5. |
+| G2.7 | [Intentionally empty text under the proposed F2 behavior](../openspec/changes/define-option-behavior/specs/graphql-options/spec.md#scenario-intentionally-empty-text-under-the-proposed-f2-behavior) | Pass | [Playwright L190](e2e/options.spec.js#L190) | The site and GraphQL both return empty English text. French still inherits the shared description. |
