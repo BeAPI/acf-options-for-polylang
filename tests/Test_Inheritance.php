@@ -282,4 +282,148 @@ class Test_Inheritance extends \WP_UnitTestCase {
 			$this->assertSame( '', $row['details']['note'], $mode );
 		}
 	}
+
+	public function test_boolean_false_default_does_not_create_an_automatic_translation() {
+		$key = 'field_default_off';
+		acf_add_local_field(
+			[
+				'key' => $key,
+				'name' => 'default_off',
+				'type' => 'true_false',
+				'default_value' => false,
+				'parent' => 'group_theme_settings',
+			]
+		);
+		$this->assertFalse( acf_get_field( $key )['default_value'] );
+		$this->language( false );
+		update_field( $key, 1, self::PAGE );
+		$this->language( 'en' );
+		$values = [
+			$key => '0',
+			'field_site_title' => 'Changed',
+		];
+		$this->form(
+			[
+				$key => 'auto',
+				'field_site_title' => 'auto',
+			],
+			$values
+		);
+		$this->save();
+		$this->assertSame( 'Changed', get_field( 'site_title', self::PAGE ) );
+		$this->assertFalse( get_option( self::PAGE . '_en_US_default_off' ) );
+		$this->assertFalse( get_option( '_' . self::PAGE . '_en_US_default_off' ) );
+		$this->assertTrue( get_field( $key, self::PAGE ) );
+
+		$this->form( [ $key => 'custom' ], [ $key => '0' ] );
+		$this->save();
+		$this->assertFalse( get_field( $key, self::PAGE ) );
+		$this->form( [ $key => 'auto' ], [ $key => '0' ] );
+		$this->save();
+		$this->assertSame( '0', get_option( self::PAGE . '_en_US_default_off' ) );
+		$this->assertFalse( get_field( $key, self::PAGE ) );
+	}
+
+	public function test_warning_is_hidden_in_the_initial_html() {
+		foreach ( [ 'auto', 'custom' ] as $mode ) {
+			$this->form( [ 'field_site_title' => $mode ], [ 'field_site_title' => 'Local' ] );
+			$this->save();
+			$html = $this->control( 'field_site_title' );
+			$this->assertMatchesRegularExpression( '/<p\b[^>]*class="aofp-warning"[^>]*\bhidden\b[^>]*>/', $html );
+			$this->assertStringContainsString( 'Saving deletes this translation.', $html );
+		}
+	}
+
+	public function container_types() {
+		return [
+			'group' => [ 'group' ],
+			'nested group' => [ 'group', true ],
+			'clone' => [ 'clone' ],
+			'flexible content' => [ 'flexible_content' ],
+		];
+	}
+
+	/** @dataProvider container_types */
+	public function test_container_choice_applies_to_its_children_only( $type, $nested = false ) {
+		$key = 'field_card_' . $type . ( $nested ? '_nested' : '' );
+		$note = 'field_note_' . $type . ( $nested ? '_nested' : '' );
+		$child = [
+			'key' => $note,
+			'name' => 'note',
+			'type' => 'text',
+		];
+		$container = [
+			'key' => $key,
+			'name' => 'card_' . $type . ( $nested ? '_nested' : '' ),
+			'type' => $type,
+		];
+		$fields = [];
+		$shared = [ $note => 'Shared note' ];
+		$local = [ $note => '' ];
+		if ( 'clone' === $type ) {
+			$fields[] = $child;
+			$container['display'] = 'group';
+			$container['prefix_name'] = 1;
+			$container['clone'] = [ $note ];
+		} elseif ( 'flexible_content' === $type ) {
+			$container['layouts'] = [
+				[
+					'key' => 'layout_card',
+					'name' => 'card',
+					'label' => 'Card',
+					'display' => 'block',
+					'sub_fields' => [ $child ],
+				],
+			];
+			$shared = [ [ 'acf_fc_layout' => 'card' ] + $shared ];
+			$local = [ [ 'acf_fc_layout' => 'card' ] + $local ];
+		} else {
+			$container['sub_fields'] = [ $child ];
+		}
+		if ( $nested ) {
+			$container['sub_fields'] = [
+				[
+					'key' => 'field_inner_card',
+					'name' => 'inner_card',
+					'type' => 'group',
+					'sub_fields' => [ $child ],
+				],
+			];
+			$shared = [ 'field_inner_card' => $shared ];
+			$local = [ 'field_inner_card' => $local ];
+		}
+		$fields[] = $container;
+		acf_add_local_field_group(
+			[
+				'key' => 'group_card_' . $type . ( $nested ? '_nested' : '' ),
+				'title' => 'Card',
+				'fields' => $fields,
+			]
+		);
+		$this->language( false );
+		update_field( $key, $shared, self::PAGE );
+		if ( 'clone' === $type ) {
+			update_field( $note, 'Original', self::PAGE );
+		}
+		$this->language( 'en' );
+		foreach ( [
+			'auto' => 'Shared note',
+			'custom' => '',
+			'shared' => 'Shared note',
+		] as $mode => $expected ) {
+			$this->form( [ $key => $mode ], [ $key => $local ] );
+			$this->save();
+			$value = get_field( $key, self::PAGE, false );
+			if ( 'flexible_content' === $type ) {
+				$value = $value[0];
+			}
+			if ( $nested ) {
+				$value = $value['field_inner_card'];
+			}
+			$this->assertSame( $expected, $value[ $note ], $mode );
+			if ( 'clone' === $type ) {
+				$this->assertSame( 'Original', get_field( $note, self::PAGE ) );
+			}
+		}
+	}
 }
