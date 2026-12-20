@@ -5,7 +5,7 @@ if ( 'cli' !== PHP_SAPI || 'tests-wordpress' !== getenv( 'WORDPRESS_DB_NAME' ) )
 	exit( 1 );
 }
 
-function request( $case, $mode, $page ) {
+function request( $case, $mode, $page, $comparison ) {
 	$context = stream_context_create(
 		[
 			'http' => [
@@ -13,6 +13,7 @@ function request( $case, $mode, $page ) {
 					'Host: localhost:8889',
 					"X-AOFP-Case: $case",
 					"X-AOFP-Mode: $mode",
+					"X-AOFP-Comparison: $comparison",
 					"X-AOFP-Page: $page",
 				],
 				'follow_location' => 0,
@@ -27,8 +28,9 @@ function request( $case, $mode, $page ) {
 		throw new \RuntimeException( 'No measurement received. Check the site container log.' );
 	}
 	$data = json_decode( $matches[1], true, 512, JSON_THROW_ON_ERROR );
-	$id   = 'on' === $mode ? "bench-{$page}_en_US" : "bench-$page";
-	if ( ( 'on' === $mode ) !== $data['enabled'] || 'en' !== $data['language'] || $id !== $data['page'] ) {
+	$enabled = 'cache' === $comparison || 'on' === $mode;
+	$id = $enabled ? "bench-{$page}_en_US" : "bench-$page";
+	if ( $enabled !== $data['enabled'] || ( 'on' === $mode ) !== $data['priming'] || 'en' !== $data['language'] || $id !== $data['page'] ) {
 		throw new \RuntimeException( 'Unexpected plugin state, language or options page ID.' );
 	}
 	$data['http_ms'] = $elapsed;
@@ -40,6 +42,7 @@ function percentile( $samples, $fraction ) {
 	return round( $samples[ (int) ceil( count( $samples ) * $fraction ) - 1 ], 3 );
 }
 
+$comparison = $argv[2] ?? 'plugin';
 $iterations = (int) $argv[1];
 
 $cases = [ 'control', 'post', 'translated', 'missing', 'mixed', 'repeat' ];
@@ -48,7 +51,7 @@ for ( $i = -5; $i < $iterations; ++$i ) {
 	foreach ( $cases as $case ) {
 		$page_number = 1 + ( abs( $i ) * 37 ) % 100;
 		foreach ( $i % 2 ? [ 'on', 'off' ] : [ 'off', 'on' ] as $variant ) {
-			$pair[ $variant ] = request( $case, $variant, $page_number );
+			$pair[ $variant ] = request( $case, $variant, $page_number, $comparison );
 		}
 		if ( $pair['on']['related'] !== $pair['off']['related'] ) {
 			throw new \RuntimeException( 'Relationship IDs differ between the two requests.' );
@@ -63,6 +66,7 @@ foreach ( $rows as $case => $pairs ) {
 	$summary = [
 		'case'  => $case,
 		'pairs' => $iterations,
+		'comparison' => $comparison,
 	];
 	foreach ( [ 'http_ms', 'fields_ms', 'queries' ] as $metric ) {
 		$on    = array_column( array_column( $pairs, 'on' ), $metric );

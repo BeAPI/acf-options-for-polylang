@@ -2,6 +2,8 @@
 // Loaded as an MU plugin only inside the wp-env test site.
 namespace AOFP\Benchmark;
 
+use BEA\ACF_Options_For_Polylang\Option_Cache;
+
 if ( ! defined( 'ABSPATH' ) || 'local' !== wp_get_environment_type() ) {
 	return;
 }
@@ -12,7 +14,7 @@ if ( ! $seeding && ( '127.0.0.1' !== ( $_SERVER['REMOTE_ADDR'] ?? '' ) || ! isse
 }
 define( 'AOFP_BENCHMARK', true );
 
-if ( ! $seeding && 'off' === $_SERVER['HTTP_X_AOFP_MODE'] ) {
+if ( ! $seeding && 'plugin' === $_SERVER['HTTP_X_AOFP_COMPARISON'] && 'off' === $_SERVER['HTTP_X_AOFP_MODE'] ) {
 	add_filter(
 		'option_active_plugins',
 		static function ( $plugins ) {
@@ -80,7 +82,32 @@ if ( $seeding ) {
 add_action(
 	'wp_footer',
 	static function () {
-		global $wpdb;
+		global $wpdb, $wp_filter;
+
+		// Keep localization and inheritance active in both arms of the cache comparison.
+		$disable = 'cache' === $_SERVER['HTTP_X_AOFP_COMPARISON'] && 'off' === $_SERVER['HTTP_X_AOFP_MODE'];
+		$priming = 'on' === $_SERVER['HTTP_X_AOFP_MODE'];
+		$hooks = [
+			'acf/pre_load_value'           => 'prime_group',
+			'acf/load_value/type=repeater' => 'prime_rows',
+		];
+		foreach ( $hooks as $hook => $method ) {
+			$found = 0;
+			foreach ( $wp_filter[ $hook ]->callbacks ?? [] as $priority => $callbacks ) {
+				foreach ( $callbacks as $callback ) {
+					$fn = $callback['function'];
+					if ( is_array( $fn ) && $fn[0] instanceof Option_Cache && $method === $fn[1] ) {
+						++$found;
+						if ( $disable && ! remove_filter( $hook, $fn, $priority ) ) {
+							throw new \RuntimeException( 'Cannot remove option cache hook.' );
+						}
+					}
+				}
+			}
+			if ( (int) ( $priming || $disable ) !== $found ) {
+				throw new \RuntimeException( 'Unexpected option cache hook count.' );
+			}
+		}
 		$case   = $_SERVER['HTTP_X_AOFP_CASE'];
 		$page   = 'bench-' . (int) $_SERVER['HTTP_X_AOFP_PAGE'];
 		$target = 'post' === $case ? (int) get_option( 'aofp_bench_post' ) : $page;
@@ -127,6 +154,7 @@ add_action(
 			}
 		}
 		$result = [
+			'priming'   => $priming,
 			'enabled'   => function_exists( 'bea_aofp_switch_to_untranslated' ),
 			'language'  => pll_current_language(),
 			'page'      => acf_get_valid_post_id( $page ),

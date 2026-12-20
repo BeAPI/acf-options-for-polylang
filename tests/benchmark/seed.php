@@ -62,6 +62,18 @@ for ( $page_number = 1 + (int) get_option( 'aofp_bench_pages', 0 ); $page_number
 		update_field( 'field_links_repeater', $links, "bench-$page_number" );
 	}
 }
+// Exercise a populated F5 choice map, including the parent lookup for other fields.
+$custom = 'cache' === ( $argv[3] ?? 'plugin' );
+for ( $i = 1; $i <= AOFP_SEED; ++$i ) {
+	\BEA\ACF_Options_For_Polylang\Inheritance::set_customized(
+		"bench-{$i}_en_US",
+		[
+			'key' => 'field_bench_0',
+			'name' => 'bench_0',
+		],
+		$custom
+	);
+}
 update_option( 'aofp_bench_pages', AOFP_SEED );
 $wpdb->query( 'COMMIT' );
 

@@ -97,7 +97,12 @@ checking the archive. The check runs on pull requests without contacting SVN.
 
 ## Performance benchmark
 
-Compare [before and after batching](tests/benchmark/BATCHING.md) or review
+Run `npm run benchmark -- 60 cache` to reproduce the [F5 cache comparison](tests/benchmark/F5.md).
+Both requests run the plugin with a custom choice for the first English field
+on each page. The baseline removes only the two option preloading callbacks
+before the measured reads. The query counter includes F5 choices.
+
+For historical context, compare [before and after batching](tests/benchmark/BATCHING.md) or review
 the [original reference run](tests/benchmark/RESULTS.md) on PHP 8.6.1 and WordPress 7.2.
 
 Run `npm run benchmark -- 60` after the correctness checks on an idle machine.
@@ -110,7 +115,7 @@ English has the repeater and half of the scalar values. The seeder checks for
 Repeated runs reuse the data. Reset the test database as described above to start over.
 
 Each pair loads the same English homepage twice through Apache on loopback.
-Only the target plugin is removed from the active list for the baseline request.
+In the default comparison (`plugin`), only the target plugin is removed from the active list for the baseline request.
 The test-only MU plugin suppresses the demo preview on measured requests.
 It checks the current language, effective storage ID, scalar content and related
 posts. No plugin activation state is changed in the database. Page IDs rotate
@@ -135,7 +140,11 @@ cache. It does not estimate concurrent capacity or production response times.
 
 ## Test Coverage Summary
 
-The unit suite includes **64 test methods** and **95 assertions** with **0 skips**, covering all main classes. Polylang is fully initialized during tests (via `PLL_ADMIN` constant in bootstrap) so all tests run with real Polylang API functions available. Tests run in the context of the ACF options page `theme-general-settings`.
+The Codecov report covers PHP in `classes/` exercised by the unit and functional
+suites in one single-site PHPUnit run. The separate multisite check, browser
+tests and HTTP benchmarks do not contribute to this report. See the
+[option cache scenarios](openspec/changes/verify-option-cache/specs/option-cache/spec.md)
+for the expected behavior and SQL budgets.
 
 **Runtime language switch:** Two tests explicitly cover a change of language at runtime so that option values can differ per language (e.g. FR vs EN): `test_set_current_site_lang_changes_with_runtime_language_switch` and `test_set_options_id_lang_returns_different_id_per_runtime_language`.
 
@@ -235,6 +244,8 @@ Default credentials:
 | `npm run test:setup` | Install npm and Composer dependencies |
 | `npm run test:up` | Start wp-env and update sources |
 | `npm run test:functional` | Run the functional suite |
+| `npm run test:cache:multisite` | Exercise site switching using the WordPress multisite test bootstrap |
+| `npm run test:coverage` | Run both single-site PHPUnit suites with Xdebug and write coverage.xml |
 | `npm run test:e2e` | Run Playwright, including anonymous GraphQL requests |
 | `npm run benchmark` | Seed the test site and measure six scenarios |
 | `npm run test:down` | Stop wp-env without deleting data |
@@ -243,8 +254,8 @@ Default credentials:
 
 ```bash
 npm run test:unit -- --filter test_instance_exists
-npm run wp-env:start -- --xdebug=coverage
-npm run test:unit -- --coverage-clover=coverage.xml
+WP_ENV_PHP_VERSION=8.3 npm run wp-env:start -- --xdebug=coverage
+WP_ENV_PHP_VERSION=8.3 npm run test:coverage
 ```
 
 ### Composer Scripts
@@ -528,8 +539,8 @@ public function test_requires_specific_condition() {
 
 The integration job in `.github/workflows/tests.yml` runs the three suites
 against WordPress 7.1.5 and 7.2 on PHP 8.4, 8.5 and 8.6. A separate wp-env
-job validates the Clover report and writes statement coverage to the GitHub
-Actions summary. The `unit-coverage` artifact contains the XML for five days.
+job runs both PHPUnit suites together, validates the combined Clover report and writes statement coverage to the GitHub
+Actions summary. The `phpunit-coverage` artifact contains the XML for five days.
 The reporting job checks Codecov's public repository list. If the repository
 is missing, it reports that in the summary. Once listed, the optional upload
 runs automatically with GitHub OIDC on same-repository runs.
