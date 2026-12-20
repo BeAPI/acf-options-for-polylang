@@ -79,6 +79,12 @@ if ( $seeding ) {
 	return;
 }
 
+// Linux getrusage reports cumulative CPU time for the Apache worker.
+function cpu_ms( $before, $after, $clock ) {
+	return ( $after[ $clock . '.tv_sec' ] - $before[ $clock . '.tv_sec' ] ) * 1000
+		+ ( $after[ $clock . '.tv_usec' ] - $before[ $clock . '.tv_usec' ] ) / 1000;
+}
+
 add_action(
 	'wp_footer',
 	static function () {
@@ -123,6 +129,9 @@ add_action(
 
 		$values = [];
 		$sql    = $wpdb->num_queries;
+		$before = getrusage();
+		$base   = memory_get_usage();
+		memory_reset_peak_usage();
 		$start  = hrtime( true );
 		for ( $pass = 0; $pass < ( 'repeat' === $case ? 5 : 1 ); ++$pass ) {
 			for ( $i = $offset; $i < $offset + $count; ++$i ) {
@@ -133,6 +142,11 @@ add_action(
 			$links = get_field( 'links', $page );
 		}
 		$elapsed = ( hrtime( true ) - $start ) / 1e6;
+		$peak    = memory_get_peak_usage() - $base;
+		$net     = memory_get_usage() - $base;
+		$after   = getrusage();
+		$user    = cpu_ms( $before, $after, 'ru_utime' );
+		$system  = cpu_ms( $before, $after, 'ru_stime' );
 		$queries = $wpdb->num_queries - $sql;
 
 		// Different storage paths must still return equivalent, nonempty content.
@@ -161,6 +175,11 @@ add_action(
 			'related'   => $related,
 			'fields_ms' => $elapsed,
 			'queries'   => $queries,
+			'cpu_user_ms' => $user,
+			'cpu_system_ms' => $system,
+			'cpu_ms' => $user + $system,
+			'peak_bytes' => $peak,
+			'net_bytes' => $net,
 		];
 		echo '<!--aofp ' . wp_json_encode( $result ) . ' -->';
 	}

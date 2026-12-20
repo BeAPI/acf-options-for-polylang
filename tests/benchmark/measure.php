@@ -33,6 +33,9 @@ function request( $case, $mode, $page, $comparison ) {
 	if ( $enabled !== $data['enabled'] || ( 'on' === $mode ) !== $data['priming'] || 'en' !== $data['language'] || $id !== $data['page'] ) {
 		throw new \RuntimeException( 'Unexpected plugin state, language or options page ID.' );
 	}
+	if ( $data['cpu_ms'] < 0 || $data['peak_bytes'] < max( 0, $data['net_bytes'] ) ) {
+		throw new \RuntimeException( 'Invalid CPU or memory sample.' );
+	}
 	$data['http_ms'] = $elapsed;
 	return $data;
 }
@@ -68,7 +71,7 @@ foreach ( $rows as $case => $pairs ) {
 		'pairs' => $iterations,
 		'comparison' => $comparison,
 	];
-	foreach ( [ 'http_ms', 'fields_ms', 'queries' ] as $metric ) {
+	foreach ( [ 'http_ms', 'fields_ms', 'queries', 'cpu_ms', 'cpu_user_ms', 'cpu_system_ms', 'peak_bytes', 'net_bytes' ] as $metric ) {
 		$on    = array_column( array_column( $pairs, 'on' ), $metric );
 		$off   = array_column( array_column( $pairs, 'off' ), $metric );
 		$delta = array_map( static fn( $a, $b ) => $a - $b, $on, $off );

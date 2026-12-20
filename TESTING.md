@@ -135,6 +135,20 @@ nearest-rank p50/p95. `http_ms` measures full HTML responses, `fields_ms` the
 timed ACF block, and `queries` its SQL count. `delta` is the distribution of
 paired on-minus-off differences. The difference between two separate medians
 can be different. `tests/_output/samples.json` contains individual measurements.
+Resource measurements require PHP 8.2+ in the Linux wp-env container. Check
+that the report header shows `xdebug: false` before comparing timings.
+
+- `cpu_ms` is the sum of user and system CPU time for the Apache PHP worker
+  during the field reads. `getrusage()` supplies the two components in
+  `cpu_user_ms` and `cpu_system_ms`. Database CPU and time waiting for SQL
+  are outside this metric.
+- `peak_bytes` is the increase above the starting PHP heap usage at the
+  highest point during those reads. The fixture resets PHP's peak counter
+  just before timing so WordPress startup cannot mask a smaller peak.
+- `net_bytes` is the change in PHP heap usage at the end of the block, with
+  field results still in scope. Both memory metrics use PHP allocations
+  and exclude unused allocator capacity, process RSS and database memory.
+
 The test uses sequential requests, a warm database and no persistent object
 cache. It does not estimate concurrent capacity or production response times.
 
@@ -537,7 +551,7 @@ public function test_requires_specific_condition() {
 
 ## Continuous Integration
 
-The integration job in `.github/workflows/tests.yml` runs the three suites
+The integration job in `.github/workflows/tests.yml` runs the suites and the multisite check
 against WordPress 7.1.5 and 7.2 on PHP 8.4, 8.5 and 8.6. A separate wp-env
 job runs both PHPUnit suites together, validates the combined Clover report and writes statement coverage to the GitHub
 Actions summary. The `phpunit-coverage` artifact contains the XML for five days.

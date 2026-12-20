@@ -62,3 +62,11 @@ With localization enabled, the preloader SHALL preserve the expected scalar valu
 - **WHEN** otherwise identical English requests run with and without the two preloading hooks and a saved custom choice
 - **THEN** both requests resolve the same localized page, expected text and relationships
 - **AND** the translated, missing, mixed and repeated field workloads execute fewer SQL queries with preloading.
+
+### Requirement: Resource measurements
+The benchmark SHALL report the cost of the same field reads in both arms of each pair, independently of WordPress startup.
+
+#### Scenario: CPU and PHP memory
+- **WHEN** a benchmark finishes with Xdebug disabled
+- **THEN** each workload reports p50 and p95 for SQL count, elapsed time, PHP worker user and system CPU time, total CPU time, additional peak heap usage and net heap change
+- **AND** the report includes paired differences and identifies the PHP version and Xdebug state.

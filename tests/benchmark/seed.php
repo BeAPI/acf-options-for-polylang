@@ -4,6 +4,12 @@ namespace AOFP\Benchmark;
 if ( 'cli' !== PHP_SAPI || 'tests-wordpress' !== getenv( 'WORDPRESS_DB_NAME' ) ) {
 	exit( 1 );
 }
+if ( ! function_exists( 'memory_reset_peak_usage' ) || ! function_exists( 'getrusage' ) ) {
+	throw new \RuntimeException( 'The benchmark requires PHP 8.2+ with getrusage().' );
+}
+if ( extension_loaded( 'xdebug' ) ) {
+	throw new \RuntimeException( 'Restart wp-env without Xdebug before benchmarking CPU and memory.' );
+}
 define( 'AOFP_SEED', (int) $argv[1] );
 define( 'PLL_ADMIN', true );
 $_SERVER['HTTP_HOST']   = 'localhost:8889';
@@ -62,7 +68,7 @@ for ( $page_number = 1 + (int) get_option( 'aofp_bench_pages', 0 ); $page_number
 		update_field( 'field_links_repeater', $links, "bench-$page_number" );
 	}
 }
-// Exercise a populated F5 choice map, including the parent lookup for other fields.
+// Exercise a populated F5 choice map on each page in both cache variants.
 $custom = 'cache' === ( $argv[3] ?? 'plugin' );
 for ( $i = 1; $i <= AOFP_SEED; ++$i ) {
 	\BEA\ACF_Options_For_Polylang\Inheritance::set_customized(
@@ -86,6 +92,7 @@ echo wp_json_encode(
 	[
 		'wordpress' => $wp_version,
 		'php'       => PHP_VERSION,
+		'xdebug'    => extension_loaded( 'xdebug' ),
 		'db'        => $wpdb->db_server_info(),
 		'acf'       => acf()->version,
 		'polylang'  => POLYLANG_VERSION,
