@@ -1,16 +1,16 @@
 # OpenSpec scenario coverage
 
-**All 58 scenarios passed.** The F5 checks cover the editor, saved values and public reads. The legacy clearing checks still run separately.
+**All 61 scenarios passed.** The F5 checks cover the editor, saved values and public reads. The legacy clearing checks still run separately.
 
-The matrix follows the 58 scenarios in the [approved proposal](../openspec/changes/define-option-behavior/proposal.md). Each ID combines a requirement and the scenario position within it. Follow the scenario link for its acceptance criteria and the evidence links for the assertions. Several tests can support one scenario and one test can cover several scenarios.
+The matrix follows the 61 scenarios in the [approved proposal](../openspec/changes/define-option-behavior/proposal.md). Each ID combines a requirement and the scenario position within it. Follow the scenario link for its acceptance criteria and the evidence links for the assertions. Several tests can support one scenario and one test can cover several scenarios.
 
 | Capability | Scenarios | Passed | Failed |
 | --- | ---: | ---: | ---: |
 | Localized options | 20 | 20 | 0 |
-| Fallback | 24 | 24 | 0 |
+| Fallback | 27 | 27 | 0 |
 | Untranslated context | 4 | 4 | 0 |
 | GraphQL | 10 | 10 | 0 |
-| **Total** | **58** | **58** | **0** |
+| **Total** | **61** | **61** | **0** |
 
 ## Regression checks for F5
 
@@ -66,6 +66,7 @@ See [TESTING.md](../TESTING.md) for the commands. The local run used WordPress 7
 | F2.4 | [Intentional clearing](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-intentional-clearing) | Pass | [Inheritance L63](Test_Inheritance.php#L63) | English stays empty after the shared title and gallery change. French inherits both. |
 | F2.5 | [Saving untouched fields](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-saving-untouched-fields) | Pass | [Inheritance L105](Test_Inheritance.php#L105) | Only the phone is saved. The title and toggle still inherit after submission of empty text and zero. |
 | F2.6 | [Explicit false and zero](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-explicit-false-and-zero) | Pass | [ACF L421](functional/OptionsTest.php#L421), [ACF L265](functional/OptionsTest.php#L265), [ACF L249](functional/OptionsTest.php#L249) | Numeric zero, text zero and false override nonempty shared values. |
+| F2.7 | [Untouched toggle with a boolean default](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-untouched-toggle-with-a-boolean-default) | Pass | [Inheritance L286](Test_Inheritance.php#L286) | An untouched toggle with a boolean false default inherits true. Explicit false survives a return to Automatic. |
 | F3.1 | [Field awaiting translation](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-field-awaiting-translation) | Pass | [ACF L231](functional/OptionsTest.php#L231), [Playwright L69](e2e/options.spec.js#L69) | The editor stays empty while the public page inherits the title. |
 | F3.2 | [Global opt-out](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-global-opt-out) | Pass | [ACF L181](functional/OptionsTest.php#L181) | Disable fallback on two pages while preserving local descriptions. |
 | F3.3 | [Page-specific opt-out](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-page-specific-opt-out) | Pass | [ACF L279](functional/OptionsTest.php#L279) | Only the unsuffixed target page loses fallback. |
@@ -80,6 +81,8 @@ See [TESTING.md](../TESTING.md) for the commands. The local run used WordPress 7
 | F5.5 | [Fallback unavailable](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-fallback-unavailable) | Pass | [Inheritance L217](Test_Inheritance.php#L217), [Inheritance L163](Test_Inheritance.php#L163), [Playwright L190](e2e/options.spec.js#L190) | All languages and pages without fallback keep editable inputs without a choice. |
 | F5.6 | [Shared value preview](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-shared-value-preview) | Pass | [Playwright L190](e2e/options.spec.js#L190), [Playwright L259](e2e/options.spec.js#L259) | Preview shared text and both links without editable preview inputs or a local copy. |
 | F5.7 | [No shared content](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-no-shared-content) | Pass | [Inheritance L132](Test_Inheritance.php#L132) | Show “No value in All languages” and the option to keep a local value. |
+| F5.8 | [Local choice on a container](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-local-choice-on-a-container) | Pass | [Inheritance L347](Test_Inheritance.php#L347) | Compare automatic fallback, intentional clearing and restoration for groups, nested groups, grouped clones and flexible content. The prefixed clone stays independent of its source. |
+| F5.9 | [Deletion warning before initialization](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-deletion-warning-before-initialization) | Pass | [Inheritance L327](Test_Inheritance.php#L327), [Playwright L308](e2e/options.spec.js#L308), [Playwright L329](e2e/options.spec.js#L329) | Verify hidden initial HTML, changes in both directions, a blocked script and an early removal choice while the script loads. |
 
 ## Untranslated context
 
