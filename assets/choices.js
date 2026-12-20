@@ -5,7 +5,7 @@ document.querySelectorAll('.aofp-choice').forEach(control => {
 	const update = () => {
 		const removing = select.value === 'shared';
 		warning.hidden = !removing;
-		preview.open = removing;
+		if (preview) preview.open = removing;
 	};
 
 	// A choice can change before this footer script loads. Otherwise keep the server's preview state.

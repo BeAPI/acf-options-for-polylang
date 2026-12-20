@@ -12,6 +12,7 @@ class Admin {
 	 * Register hooks
 	 */
 	protected function init() {
+		add_action( 'admin_init', [ $this, 'pin_editor_language' ], 20 );
 		add_action( 'acf/render_field', [ $this, 'render_choice' ], 20 );
 		add_action( 'acf/save_post', [ $this, 'save_choices' ], 5 );
 		add_action( 'acf/input/admin_enqueue_scripts', [ $this, 'enqueue' ] );
@@ -50,8 +51,27 @@ class Admin {
 		echo '<p class="misc-pub-section">' . $output . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
+	/** ACF posts to the current URL. Another tab can change Polylang's user preference. */
+	public function pin_editor_language() {
+		if ( 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || wp_doing_ajax() || ! empty( $_GET['lang'] ) ) {
+			return;
+		}
+		if ( ! function_exists( 'pll_current_language' ) || ! $this->localized_page() ) {
+			return;
+		}
+
+		$slug = pll_current_language( 'slug' );
+		if ( $slug && wp_safe_redirect( add_query_arg( 'lang', $slug ) ) ) {
+			exit;
+		}
+	}
+
 	public function enqueue() {
 		if ( $this->localized_page() ) {
+			// ACF sends this slug with prepareForAjax() even when storage uses locales.
+			if ( function_exists( 'acf_localize_data' ) && function_exists( 'pll_current_language' ) ) {
+				acf_localize_data( [ 'language' => pll_current_language( 'slug' ) ] );
+			}
 			wp_enqueue_style( 'bea-aofp-choices', BEA_ACF_OPTIONS_FOR_POLYLANG_URL . 'assets/choices.css', [], BEA_ACF_OPTIONS_FOR_POLYLANG_VERSION );
 			wp_enqueue_script( 'bea-aofp-choices', BEA_ACF_OPTIONS_FOR_POLYLANG_URL . 'assets/choices.js', [], BEA_ACF_OPTIONS_FOR_POLYLANG_VERSION, true );
 		}
@@ -77,31 +97,57 @@ class Admin {
 		return "bea_aofp/$plugin_page/$post_id/$key";
 	}
 
-	/** Display only plain text. Never render a second set of ACF inputs. */
-	private function preview( $value, $field ) {
-		if ( 'password' === $field['type'] || ( ! empty( $value ) && in_array( $field['type'], [ 'group', 'clone', 'flexible_content' ], true ) ) ) {
-			return __( 'Protected value', 'bea-acf-options-for-polylang' );
+	/** A missing label must never expose an internal choice key. */
+	private function choice_label( $choices, $value ) {
+		foreach ( $choices as $key => $label ) {
+			if ( is_array( $label ) ) {
+				$nested = $this->choice_label( $label, $value );
+				if ( null !== $nested ) {
+					return $nested;
+				}
+			} elseif ( (string) $key === (string) $value && is_scalar( $label ) ) {
+				return (string) $label;
+			}
 		}
-		if ( 'true_false' === $field['type'] && null !== $value ) {
+		return null;
+	}
+
+	/** Null means no inline preview. An empty string means there is no shared content. */
+	private function preview( $post_id, $field ) {
+		$type = $field['type'];
+		if ( ! in_array( $type, [ 'text', 'textarea', 'number', 'email', 'url', 'true_false', 'select', 'radio' ], true ) ) {
+			return null;
+		}
+
+		$value = acf_get_value( Helpers::original_option_id( $post_id ), $field );
+		if ( null === $value || '' === $value || [] === $value ) {
+			return '';
+		}
+		if ( 'true_false' === $type ) {
 			return $value ? __( 'Yes', 'bea-acf-options-for-polylang' ) : __( 'No', 'bea-acf-options-for-polylang' );
 		}
-		if ( 'repeater' === $field['type'] && is_array( $value ) ) {
-			$rows = [];
-			foreach ( $value as $row ) {
-				$parts = [];
-				foreach ( $field['sub_fields'] as $child ) {
-					if ( isset( $row[ $child['key'] ] ) ) {
-						$parts[] = $this->preview( $row[ $child['key'] ], $child );
-					}
+		if ( 'select' === $type || 'radio' === $type ) {
+			$labels = [];
+			foreach ( (array) $value as $item ) {
+				$label = is_scalar( $item ) ? $this->choice_label( $field['choices'] ?? [], $item ) : null;
+				if ( null === $label ) {
+					return null;
 				}
-				$rows[] = implode( ' · ', array_filter( $parts, 'strlen' ) );
+				$labels[] = $label;
 			}
-			return implode( "\n", $rows );
+			return implode( ', ', $labels );
 		}
-		if ( is_array( $value ) ) {
-			return implode( ', ', array_filter( $value, 'is_scalar' ) );
+		return is_scalar( $value ) ? (string) $value : null;
+	}
+
+	/** Use WordPress's menu route so subpages keep their parent and query parameters. */
+	private function shared_page_url() {
+		global $plugin_page;
+		$url = menu_page_url( $plugin_page, false );
+		if ( ! $url ) {
+			$url = add_query_arg( 'page', $plugin_page, admin_url( 'admin.php' ) );
 		}
-		return is_scalar( $value ) ? (string) $value : '';
+		return add_query_arg( 'lang', 'all', html_entity_decode( $url, ENT_QUOTES, 'UTF-8' ) );
 	}
 
 	public function render_choice( $input ) {
@@ -118,8 +164,7 @@ class Admin {
 			return;
 		}
 		$custom = Inheritance::customized( $post_id, $field );
-		$shared = acf_get_value( Helpers::original_option_id( $post_id ), $field );
-		$preview = $this->preview( $shared, $field );
+		$preview = $this->preview( $post_id, $field );
 		$inherited = ! Inheritance::stored( $post_id, $field ) || ! Inheritance::has_value( $input['value'], $field );
 		$automatic = $inherited ? __( 'Automatic · currently using All languages', 'bea-acf-options-for-polylang' ) : __( 'Automatic · currently using this translation', 'bea-acf-options-for-polylang' );
 		?>
@@ -134,10 +179,20 @@ class Admin {
 				</select>
 			</label>
 			<p class="aofp-warning" hidden><?php esc_html_e( 'Saving deletes this translation. Future changes in All languages will appear here.', 'bea-acf-options-for-polylang' ); ?></p>
-			<details <?php echo $inherited && ! $custom ? 'open' : ''; ?>>
-				<summary><?php esc_html_e( 'Preview from All languages', 'bea-acf-options-for-polylang' ); ?></summary>
-				<div><?php echo esc_html( '' === $preview ? __( 'No value in All languages', 'bea-acf-options-for-polylang' ) : $preview ); ?></div>
-			</details>
+			<?php if ( null === $preview ) : ?>
+				<p class="aofp-preview-unavailable">
+					<?php esc_html_e( 'Preview unavailable for this field type.', 'bea-acf-options-for-polylang' ); ?>
+					<a href="<?php echo esc_url( $this->shared_page_url() ); ?>" target="_blank" rel="noopener noreferrer">
+						<?php esc_html_e( 'View the shared value in All languages.', 'bea-acf-options-for-polylang' ); ?>
+						<span class="screen-reader-text"><?php esc_html_e( '(opens in a new tab)', 'bea-acf-options-for-polylang' ); ?></span>
+					</a>
+				</p>
+			<?php else : ?>
+				<details <?php echo $inherited && ! $custom ? 'open' : ''; ?>>
+					<summary><?php esc_html_e( 'Preview from All languages', 'bea-acf-options-for-polylang' ); ?></summary>
+					<div><?php echo esc_html( '' === $preview ? __( 'No value in All languages', 'bea-acf-options-for-polylang' ) : $preview ); ?></div>
+				</details>
+			<?php endif; ?>
 		</div>
 		<?php
 	}

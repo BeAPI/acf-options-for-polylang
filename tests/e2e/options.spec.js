@@ -197,12 +197,12 @@ test('F5.1–4 and G2.7: cancel, customize and restore one translation', async (
 	await page.fill(title, 'Bonjour');
 	await choice(page, 'site_description').selectOption('shared');
 	await save(page);
-
 	await edit(admin, 'en');
+	const titleChoice = choice(page, 'site_title');
+	await titleChoice.selectOption('auto');
 	await page.fill(title, 'Hello');
 	await page.fill(description, 'News');
 	await save(page);
-	const titleChoice = choice(page, 'site_title');
 	const warning = page.locator('[data-key="field_site_title"] .aofp-warning');
 	await expect(titleChoice.locator('option:checked')).toHaveText('Automatic · currently using this translation');
 	await expect(warning).toBeHidden();
@@ -256,7 +256,7 @@ test('F5.1–4 and G2.7: cancel, customize and restore one translation', async (
 	await save(page);
 });
 
-test('F4.3 and F5.6: one choice controls all rows and the preview never populates inputs', async ({ admin, page }) => {
+test('F4.3 and F5.6: one choice controls all rows without an inline preview', async ({ admin, page }) => {
 	const repeater = page.locator('[data-key="field_links_repeater"]');
 	const rows = repeater.locator('.acf-row:not(.acf-clone)');
 	const mode = choice(page, 'links_repeater');
@@ -270,10 +270,10 @@ test('F4.3 and F5.6: one choice controls all rows and the preview never populate
 	await edit(admin, 'en');
 	await mode.selectOption('shared');
 	await expect(repeater.locator('.aofp-choice')).toHaveCount(1);
-	const output = repeater.locator('details');
-	await expect(output).toContainText('First link');
-	await expect(output).toContainText('Second link');
-	await expect(output.locator('input,textarea,select')).toHaveCount(0);
+	const output = repeater.locator('.aofp-choice');
+	await expect(output.locator('details')).toHaveCount(0);
+	await expect(output).not.toContainText('First link');
+	await expect(output.locator('.aofp-warning')).toBeVisible();
 	await save(page);
 	await waitForEditor(page);
 	await expect(rows).toHaveCount(0);
@@ -347,4 +347,57 @@ test('F5.9: selecting removal before script initialization opens the preview', a
 	}
 	await expect(warning).toBeVisible();
 	await expect(preview.locator('div')).toBeVisible();
+});
+
+test('F5.11: open the same page in All languages without losing unsaved edits', async ({ admin, page }) => {
+	await edit(admin, 'en');
+	await page.fill(title, 'Unsaved English draft');
+	const gallery = page.locator('[data-key="field_gallery"] .aofp-choice');
+	await expect(gallery.locator('details')).toHaveCount(0);
+	await expect(gallery).toContainText('Preview unavailable for this field type.');
+	const link = gallery.getByRole('link', { name: /View the shared value in All languages/ });
+	const popup = page.waitForEvent('popup');
+	await link.click();
+	const shared = await popup;
+	try {
+		await expect(shared).toHaveURL(url => url.searchParams.get('page') === 'theme-general-settings' && url.searchParams.get('lang') === 'all');
+		await expect(shared.locator(notice)).toContainText('untranslated options');
+		await expect(shared.locator('.aofp-choice')).toHaveCount(0);
+	} finally {
+		await shared.close();
+	}
+	await expect(page.locator(title)).toHaveValue('Unsaved English draft');
+	await expect(page.locator(notice)).toContainText('English');
+});
+
+test('F5.12: a shared tab cannot redirect AJAX or saves from an implicit language', async ({ admin, page }) => {
+	await edit(admin, 'all');
+	await page.fill(title, 'Shared before opening');
+	await save(page);
+	await edit(admin, 'en');
+	await choice(page, 'site_title').selectOption('auto');
+	await page.fill(title, 'English before opening');
+	await save(page);
+	await admin.visitAdminPage('admin.php', 'page=theme-general-settings&source=editor');
+	await expect(page.locator(notice)).toContainText('English');
+	await page.fill(title, 'English after opening');
+	await choice(page, 'site_title').selectOption('custom');
+	const popup = page.waitForEvent('popup');
+	await page.locator('[data-key="field_gallery"] .aofp-choice a').click();
+	const shared = await popup;
+	await expect(shared.locator(notice)).toContainText('untranslated options');
+	const language = await page.evaluate(async () => {
+		const data = window.acf.prepareForAjax({ action: 'aofp_editor_language' });
+		return await window.jQuery.post(window.ajaxurl, data);
+	});
+	expect.soft(language).toBe('en');
+	await save(page);
+	await expect.soft(page.locator(notice)).toContainText('English', { timeout: 1500 });
+	expect(new URL(page.url()).searchParams.get('source')).toBe('editor');
+	await shared.reload();
+	await expect.soft(shared.locator(title)).toHaveValue('Shared before opening', { timeout: 1500 });
+	await shared.close();
+	await edit(admin, 'en');
+	await expect(page.locator(title)).toHaveValue('English after opening');
+	await expect(choice(page, 'site_title')).toHaveValue('custom');
 });

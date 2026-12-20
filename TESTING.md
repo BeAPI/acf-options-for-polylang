@@ -43,7 +43,7 @@ npm run test:down
 
 ## Behavior covered by the tests
 
-The [OpenSpec coverage matrix](tests/SCENARIOS.md) links each of the 61
+The [OpenSpec coverage matrix](tests/SCENARIOS.md) links each of the 64
 scenarios to its automated checks. It explains how to run the
 regression checks for partial repeater translations (F4.2).
 
@@ -52,7 +52,7 @@ regression checks for partial repeater translations (F4.2).
 | L1–L5 | Dependency notice, editor messages, page and object isolation, aliases, locale, slug and name suffixes, pre-existing options and reference keys. |
 | L6 | Real GET requests on a test-only route and on the WordPress posts collection. |
 | F1–F4 | Missing, deleted, empty and explicit false or zero values, strict reads, AJAX, ordered rows, gallery IDs and related posts. |
-| F5 | Read-only previews, cancellation, warning visibility without JavaScript, reset on save and choices on repeaters, groups, grouped clones and flexible content. |
+| F5 | Read-only text and choice labels, the All languages link for unsupported types, cancellation, warning visibility without JavaScript, reset on save and choices on repeaters, groups, grouped clones and flexible content. |
 | C1–C2 | Shared reads with warm caches and fallback disabled, nested restoration and an extra restore. |
 | G1–G2 | `test:graphql` inspects both schemas via WP-CLI and checks resolver errors and language restoration. Playwright checks anonymous queries, required arguments and public fallback. |
 

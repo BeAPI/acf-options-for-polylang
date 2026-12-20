@@ -110,3 +110,11 @@ add_action(
 		wp_send_json( [ pll_current_language(), get_field( 'probe_description', PAGE ) ] );
 	}
 );
+
+// Observe the language resolved by Polylang for an authenticated options editor.
+add_action(
+	'wp_ajax_aofp_editor_language',
+	static function () {
+		wp_send_json( pll_current_language() );
+	}
+);
