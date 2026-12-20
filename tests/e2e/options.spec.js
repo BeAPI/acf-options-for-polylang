@@ -256,7 +256,7 @@ test('F5.1–4 and G2.7: cancel, customize and restore one translation', async (
 	await save(page);
 });
 
-test('F4.3 and F5.6: one choice controls all rows and the preview never populates inputs', async ({ admin, page }) => {
+test('F4.3 and F5.6: one choice controls all rows without an inline preview', async ({ admin, page }) => {
 	const repeater = page.locator('[data-key="field_links_repeater"]');
 	const rows = repeater.locator('.acf-row:not(.acf-clone)');
 	const mode = choice(page, 'links_repeater');
@@ -270,10 +270,10 @@ test('F4.3 and F5.6: one choice controls all rows and the preview never populate
 	await edit(admin, 'en');
 	await mode.selectOption('shared');
 	await expect(repeater.locator('.aofp-choice')).toHaveCount(1);
-	const output = repeater.locator('details');
-	await expect(output).toContainText('First link');
-	await expect(output).toContainText('Second link');
-	await expect(output.locator('input,textarea,select')).toHaveCount(0);
+	const output = repeater.locator('.aofp-choice');
+	await expect(output.locator('details')).toHaveCount(0);
+	await expect(output).not.toContainText('First link');
+	await expect(output.locator('.aofp-warning')).toBeVisible();
 	await save(page);
 	await waitForEditor(page);
 	await expect(rows).toHaveCount(0);
@@ -347,4 +347,25 @@ test('F5.9: selecting removal before script initialization opens the preview', a
 	}
 	await expect(warning).toBeVisible();
 	await expect(preview.locator('div')).toBeVisible();
+});
+
+test('F5.11: open the same page in All languages without losing unsaved edits', async ({ admin, page }) => {
+	await edit(admin, 'en');
+	await page.fill(title, 'Unsaved English draft');
+	const gallery = page.locator('[data-key="field_gallery"] .aofp-choice');
+	await expect(gallery.locator('details')).toHaveCount(0);
+	await expect(gallery).toContainText('Preview unavailable for this field type.');
+	const link = gallery.getByRole('link', { name: /View the shared value in All languages/ });
+	const popup = page.waitForEvent('popup');
+	await link.click();
+	const shared = await popup;
+	try {
+		await expect(shared).toHaveURL(url => url.searchParams.get('page') === 'theme-general-settings' && url.searchParams.get('lang') === 'all');
+		await expect(shared.locator(notice)).toContainText('untranslated options');
+		await expect(shared.locator('.aofp-choice')).toHaveCount(0);
+	} finally {
+		await shared.close();
+	}
+	await expect(page.locator(title)).toHaveValue('Unsaved English draft');
+	await expect(page.locator(notice)).toContainText('English');
 });

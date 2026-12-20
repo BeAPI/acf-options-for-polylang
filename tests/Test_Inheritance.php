@@ -129,7 +129,7 @@ class Test_Inheritance extends \WP_UnitTestCase {
 		$this->assertSame( 'Welcome', get_field( 'site_title', self::PAGE ) );
 	}
 
-	public function test_preview_escapes_shared_rows_and_reports_absence() {
+	public function test_preview_skips_shared_rows_and_reports_absence_for_text() {
 		$this->language( false );
 		update_field(
 			'field_links_repeater',
@@ -151,9 +151,9 @@ class Test_Inheritance extends \WP_UnitTestCase {
 		$this->admin->enqueue();
 		$this->assertTrue( wp_script_is( 'bea-aofp-choices' ) );
 		$html = $this->control( 'field_links_repeater' );
-		$this->assertStringContainsString( '&lt;b&gt;First&lt;/b&gt;', $html );
-		$this->assertStringContainsString( 'https://example.org/b', $html );
-		$this->assertStringContainsString( '12, 15', $this->control( 'field_gallery' ) );
+		$this->assertStringNotContainsString( 'First', $html );
+		$this->assertStringNotContainsString( 'https://example.org/b', $html );
+		$this->assertStringNotContainsString( '12, 15', $this->control( 'field_gallery' ) );
 		$this->assertStringContainsString( 'Yes', $this->control( 'field_enable_feature' ) );
 		$missing = $this->control( 'field_site_title' );
 		$this->assertStringContainsString( 'No value in All languages', $missing );
@@ -210,7 +210,7 @@ class Test_Inheritance extends \WP_UnitTestCase {
 		update_field( 'field_f5_password', 'sensitive', self::PAGE );
 		$this->language( 'en' );
 		$html = $this->control( 'field_f5_password' );
-		$this->assertStringContainsString( 'Protected value', $html );
+		$this->assertStringNotContainsString( 'Protected value', $html );
 		$this->assertStringNotContainsString( 'sensitive', $html );
 	}
 
@@ -424,6 +424,107 @@ class Test_Inheritance extends \WP_UnitTestCase {
 			if ( 'clone' === $type ) {
 				$this->assertSame( 'Original', get_field( $note, self::PAGE ) );
 			}
+		}
+	}
+
+	public function test_simple_previews_escape_text_and_keep_zero_and_false() {
+		$this->language( false );
+		update_field( 'field_site_title', '<em>Welcome</em>', self::PAGE );
+		update_field( 'field_site_description', "Line one\nLine two", self::PAGE );
+		update_field( 'field_contact_email', 'demo@example.org', self::PAGE );
+		update_field( 'field_enable_feature', 0, self::PAGE );
+		$this->language( 'en' );
+		$this->assertStringContainsString( '&lt;em&gt;Welcome&lt;/em&gt;', $this->control( 'field_site_title' ) );
+		$this->assertStringContainsString( "Line one\nLine two", $this->control( 'field_site_description' ) );
+		$this->assertStringContainsString( 'demo@example.org', $this->control( 'field_contact_email' ) );
+		$this->assertStringContainsString( '<div>No</div>', $this->control( 'field_enable_feature' ) );
+	}
+
+	public function preview_fields() {
+		return [
+			'zero' => [ 'number', 0, '0' ],
+			'url' => [ 'url', 'https://example.org/', 'https://example.org/' ],
+			'radio' => [ 'radio', 'internal_1', 'A &amp; B' ],
+			'select' => [ 'select', '0', 'Zero' ],
+			'multiple' => [ 'select', [ 'internal_2', 'internal_1' ], 'Second, A &amp; B' ],
+			'removed choice' => [ 'select', 'internal_deleted', null ],
+		];
+	}
+
+	/** @dataProvider preview_fields */
+	public function test_preview_uses_display_labels( $type, $value, $expected ) {
+		$key = 'field_preview_' . $type . ( is_array( $value ) ? '_multiple' : '' );
+		acf_add_local_field(
+			[
+				'key' => $key,
+				'name' => substr( $key, 6 ),
+				'type' => $type,
+				'parent' => 'group_theme_settings',
+				'multiple' => is_array( $value ),
+				'choices' => [
+					0 => 'Zero',
+					'internal_1' => 'A & B',
+					'More' => [ 'internal_2' => 'Second' ],
+				],
+			]
+		);
+		$this->language( false );
+		update_field( $key, $value, self::PAGE );
+		$this->language( 'en' );
+		$html = $this->control( $key );
+		$this->assertStringNotContainsString( 'internal_', $html );
+		if ( null === $expected ) {
+			$this->assertStringContainsString( 'Preview unavailable for this field type.', $html );
+		} else {
+			$this->assertStringContainsString( '<div>' . $expected . '</div>', $html );
+		}
+	}
+
+	public function test_unsupported_previews_skip_shared_reads_and_preserve_controls() {
+		$reads = [];
+		add_filter(
+			'acf/pre_load_value',
+			static function ( $value, $post_id, $field ) use ( &$reads ) {
+				if ( self::PAGE === $post_id ) {
+					$reads[] = $field['key'];
+					return 'private-content';
+				}
+				return $value;
+			},
+			1,
+			3
+		);
+		foreach ( [ 'image', 'gallery', 'file', 'relationship', 'post_object', 'taxonomy', 'user', 'repeater', 'group', 'clone', 'flexible_content', 'password', 'custom_type' ] as $type ) {
+			$key = 'field_unavailable_' . $type;
+			acf_add_local_field(
+				[
+					'key' => $key,
+					'name' => 'unavailable_' . $type,
+					'type' => $type,
+					'parent' => 'group_theme_settings',
+					'display' => 'group',
+				]
+			);
+			$html = $this->control( $key );
+			$this->assertStringContainsString( 'Preview unavailable for this field type.', $html, $type );
+			$this->assertStringContainsString( 'target="_blank" rel="noopener noreferrer"', $html );
+			$this->assertStringNotContainsString( '<details', $html );
+			$this->assertStringNotContainsString( 'private-content', $html );
+			$this->assertStringContainsString( 'value="custom"', $html );
+			$this->assertStringContainsString( 'value="shared"', $html );
+		}
+		$this->assertSame( [], $reads );
+	}
+
+	public function test_admin_submenu_link_keeps_parent_query_and_uses_all_languages() {
+		global $_parent_pages;
+		$before = $_parent_pages;
+		try {
+			$_parent_pages[ self::PAGE ] = 'edit.php?post_type=book';
+			$html = $this->control( 'field_gallery' );
+			$this->assertStringContainsString( 'edit.php?post_type=book&page=theme-general-settings&lang=all', html_entity_decode( $html ) );
+		} finally {
+			$_parent_pages = $before;
 		}
 	}
 }

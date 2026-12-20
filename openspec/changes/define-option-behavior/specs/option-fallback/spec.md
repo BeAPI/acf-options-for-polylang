@@ -109,10 +109,10 @@ When fallback is enabled the plugin SHALL offer “Remove translation and follow
 
 #### Scenario: Shared value preview
 - **WHEN** “Remove translation and follow All languages” is selected for a shared title of “Welcome” and a shared repeater containing two links
-- **THEN** the editor sees a read-only preview of “Welcome” and both links separate from local inputs. Saving copies none of these values into the translation.
+- **THEN** the editor sees “Welcome” as read-only text. The repeater shows “Preview unavailable for this field type.” and a link to All languages. No row content or IDs appear in the preview area. Saving copies neither the title nor the rows into the translation.
 
 #### Scenario: No shared content
-- **WHEN** a field inherits but has neither a shared value nor an ACF default
+- **WHEN** a field with inline preview support inherits but has neither a shared value nor an ACF default
 - **THEN** the preview indicates that the shared value is missing and the editor can still select “Keep this language’s value, even if empty”.
 
 #### Scenario: Local choice on a container
@@ -121,4 +121,12 @@ When fallback is enabled the plugin SHALL offer “Remove translation and follow
 
 #### Scenario: Deletion warning before initialization
 - **WHEN** the editor opens a field in Automatic mode or with an explicit local value
-- **THEN** the deletion warning is hidden from the first render, even if the script fails to load. With the controls active, selecting removal shows the warning and changing back hides it without saving. If removal was selected before the script loaded, initialization shows both the warning and the shared preview.
+- **THEN** the deletion warning is hidden from the first render, even if the script fails to load. With the controls active, selecting removal shows the warning and changing back hides it without saving. If removal was selected before the script loaded, initialization shows the warning and opens the shared preview when available.
+
+#### Scenario: Display labels for choices
+- **WHEN** a shared select or radio field stores a choice key, including zero, or a multiple select stores an ordered list of keys
+- **THEN** the preview shows the corresponding labels in selection order. If a label cannot be resolved, the editor sees the unavailable message and link instead of any stored keys.
+
+#### Scenario: Open shared settings without losing edits
+- **WHEN** the editor has unsaved local edits and follows “View the shared value in All languages.” for an image, gallery, file, relationship, post object, taxonomy, user, repeater, group, clone, flexible content, password or another unsupported field
+- **THEN** the same options page opens in All languages in a new tab. The original form keeps its language, edits and inheritance controls. The plugin does not fetch the shared value for an inline preview of these field types.

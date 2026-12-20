@@ -58,7 +58,9 @@ A stored empty string cannot establish the editor’s intent. Preserve existing 
 
 - **Automatic** shows which value is currently in use, either “All languages” or “this translation”. Clearing translated text restores fallback. An untouched empty input or default toggle does not create a missing translation.
 - **Keep this language’s value, even if empty** lets an editor intentionally clear a field. For a repeater, the choice applies to the entire list.
-- **Remove translation and follow All languages** previews shared content separately. Saving deletes the translation and its ACF reference, clears customization and returns the field to automatic inheritance. Leaving without saving changes nothing.
+- **Remove translation and follow All languages** lets editors review the shared value separately. Saving deletes the translation and its ACF reference, clears customization and returns the field to automatic inheritance. Leaving without saving changes nothing.
+
+Inline previews are limited to text, textarea, number, email, URL, true/false, select and radio fields. Boolean values display as Yes or No. Select and radio fields display their labels, including grouped choices. Missing labels and unsupported types use a link to the same options page in All languages. The link opens in a new tab so the original form stays open. Unsupported types skip the shared ACF read for the preview. The preview policy does not change public reads or saving.
 
 A local choice covers the child fields loaded by a group, grouped clone or flexible content layout. A prefixed clone and its source have independent choices. Automatic mode keeps the existing rules, including the prohibition on matching repeater rows by position.
 
