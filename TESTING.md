@@ -102,6 +102,15 @@ Both requests run the plugin with a custom choice for the first English field
 on each page. The baseline removes only the two option preloading callbacks
 before the measured reads. The query counter includes F5 choices.
 
+Run `npm run benchmark:redis -- 60` for the [cold and warm Redis comparison](tests/benchmark/REDIS.md).
+Start wp-env without Xdebug and leave the test site's `object-cache.php` slot
+free. The host needs Docker Compose, curl, unzip and shasum. Set
+`WP_ENV_TESTS_PORT` when using a nonstandard port. The script starts a
+temporary Redis on the test container's loopback interface and checks the
+Redis Object Cache archive before linking the drop-in. It stops Redis and
+removes its temporary files on exit. Each run replaces the local benchmark
+outputs, so copy them before starting another run.
+
 For historical context, compare [before and after batching](tests/benchmark/BATCHING.md) or review
 the [original reference run](tests/benchmark/RESULTS.md) on PHP 8.6.1 and WordPress 7.2.
 
@@ -149,8 +158,8 @@ that the report header shows `xdebug: false` before comparing timings.
   field results still in scope. Both memory metrics use PHP allocations
   and exclude unused allocator capacity, process RSS and database memory.
 
-The test uses sequential requests, a warm database and no persistent object
-cache. It does not estimate concurrent capacity or production response times.
+All modes use sequential requests and a warm database. Only the Redis
+mode uses a persistent object cache. It does not estimate concurrent capacity or production response times.
 
 ## Test Coverage Summary
 
@@ -262,6 +271,7 @@ Default credentials:
 | `npm run test:coverage` | Run both single-site PHPUnit suites with Xdebug and write coverage.xml |
 | `npm run test:e2e` | Run Playwright, including anonymous GraphQL requests |
 | `npm run benchmark` | Seed the test site and measure six scenarios |
+| `npm run benchmark:redis` | Compare cold and warm Redis reads with and without preloading |
 | `npm run test:down` | Stop wp-env without deleting data |
 
 ### PHPUnit commands

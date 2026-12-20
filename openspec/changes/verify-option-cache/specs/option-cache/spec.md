@@ -56,10 +56,10 @@ The plugin SHALL preload direct row values and references in bounded batches bef
 - **THEN** two row queries cover 64 subfields and the remaining two, including references, and all 33 rows match the stored data.
 
 ### Requirement: Equivalent reads
-With localization enabled, the preloader SHALL preserve the expected scalar values and related post IDs while reducing SQL reads for multi-field option pages.
+With localization enabled, the preloader SHALL preserve the expected scalar values and related post IDs while reducing SQL reads for multi-field option pages on a cold cache.
 
 #### Scenario: Paired F5 requests
-- **WHEN** otherwise identical English requests run with and without the two preloading hooks and a saved custom choice
+- **WHEN** otherwise identical English requests start with a cold cache and run with and without the two preloading hooks and a saved custom choice
 - **THEN** both requests resolve the same localized page, expected text and relationships
 - **AND** the translated, missing, mixed and repeated field workloads execute fewer SQL queries with preloading.
 
@@ -70,3 +70,9 @@ The benchmark SHALL report the cost of the same field reads in both arms of each
 - **WHEN** a benchmark finishes with Xdebug disabled
 - **THEN** each workload reports p50 and p95 for SQL count, elapsed time, PHP worker user and system CPU time, total CPU time, additional peak heap usage and net heap change
 - **AND** the report includes paired differences and identifies the PHP version and Xdebug state.
+
+#### Scenario: Cold and warm Redis
+- **WHEN** the Redis benchmark compares preloading on and off
+- **THEN** each variant starts in a fresh key namespace and repeats the same page in a second HTTP request using that namespace
+- **AND** a probe verifies the cold and warm states, and a disconnected or evicting cache fails the run
+- **AND** the runner checks values and related IDs across both states and reports SQL, Redis commands, key hits and misses separately for each state.

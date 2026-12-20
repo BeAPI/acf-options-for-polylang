@@ -15,3 +15,4 @@ for the site switch.
 - [x] 2.1 Compare the same localized requests with and without preloading using `npm run benchmark -- 60 cache`. Record SQL, ACF and HTTP results in `tests/benchmark/F5.md`.
 - [x] 2.2 Upload one Clover report covering both single-site PHPUnit suites and run the multisite check separately.
 - [x] 2.3 Measure PHP worker CPU time and incremental peak and net PHP heap usage around each read block.
+- [x] 2.4 Compare cold and warm persistent cache reads with `npm run benchmark:redis -- 60` and report results in `tests/benchmark/REDIS.md`.

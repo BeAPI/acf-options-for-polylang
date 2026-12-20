@@ -18,6 +18,7 @@
 		"test:bootstrap": "bash tests/cli/bootstrap.sh",
 		"test:graphql": "wp-env run cli wp eval-file wp-content/plugins/acf-options-for-polylang/tests/cli/graphql.php without-example && wp-env run tests-cli wp eval-file wp-content/plugins/acf-options-for-polylang/tests/cli/graphql.php with-example",
 		"test:e2e": "playwright test -c tests/e2e/playwright.config.js",
+		"benchmark:redis": "bash tests/benchmark/redis.sh",
 		"benchmark": "wp-env run tests-wordpress --env-cwd=wp-content/plugins/acf-options-for-polylang bash tests/benchmark/run.sh"
 	},
 	"devDependencies": {

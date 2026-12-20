@@ -5,12 +5,13 @@ if ( 'cli' !== PHP_SAPI || 'tests-wordpress' !== getenv( 'WORDPRESS_DB_NAME' ) )
 	exit( 1 );
 }
 
-function request( $case, $mode, $page, $comparison ) {
+function request( $case, $mode, $page, $comparison, $prefix, $state ) {
 	$context = stream_context_create(
 		[
 			'http' => [
 				'header'          => [
-					'Host: localhost:8889',
+					'Host: localhost:' . (int) ( getenv( 'AOFP_PORT' ) ?: 8889 ),
+					"X-AOFP-Redis: $prefix",
 					"X-AOFP-Case: $case",
 					"X-AOFP-Mode: $mode",
 					"X-AOFP-Comparison: $comparison",
@@ -36,6 +37,10 @@ function request( $case, $mode, $page, $comparison ) {
 	if ( $data['cpu_ms'] < 0 || $data['peak_bytes'] < max( 0, $data['net_bytes'] ) ) {
 		throw new \RuntimeException( 'Invalid CPU or memory sample.' );
 	}
+	$observed = $data['state'] ?? 'default';
+	if ( $state !== $observed || 0 > ( $data['commands'] ?? 0 ) ) {
+		throw new \RuntimeException( 'Unexpected Redis cache state or command count.' );
+	}
 	$data['http_ms'] = $elapsed;
 	return $data;
 }
@@ -49,18 +54,27 @@ $comparison = $argv[2] ?? 'plugin';
 $iterations = (int) $argv[1];
 
 $cases = [ 'control', 'post', 'translated', 'missing', 'mixed', 'repeat' ];
+$states = getenv( 'AOFP_REDIS' ) ? [ 'cold', 'warm' ] : [ 'default' ];
 $rows  = [];
 for ( $i = -5; $i < $iterations; ++$i ) {
 	foreach ( $cases as $case ) {
 		$page_number = 1 + ( abs( $i ) * 37 ) % 100;
 		foreach ( $i % 2 ? [ 'on', 'off' ] : [ 'off', 'on' ] as $variant ) {
-			$pair[ $variant ] = request( $case, $variant, $page_number, $comparison );
+			$prefix = getenv( 'AOFP_REDIS' ) ? bin2hex( random_bytes( 12 ) ) : '';
+			foreach ( $states as $state ) {
+				$pair[ $state ][ $variant ] = request( $case, $variant, $page_number, $comparison, $prefix, $state );
+			}
 		}
-		if ( $pair['on']['related'] !== $pair['off']['related'] ) {
-			throw new \RuntimeException( 'Relationship IDs differ between the two requests.' );
-		}
-		if ( $i >= 0 ) {
-			$rows[ $case ][] = $pair;
+		foreach ( $states as $state ) {
+			foreach ( $pair[ $state ] as $sample ) {
+				if ( $pair[ $states[0] ]['on']['related'] !== $sample['related'] ) {
+					throw new \RuntimeException( 'Relationship IDs differ across requests.' );
+				}
+			}
+			if ( $i >= 0 ) {
+				$key = 'default' === $state ? $case : "$case-$state";
+				$rows[ $key ][] = $pair[ $state ];
+			}
 		}
 	}
 }
@@ -71,7 +85,13 @@ foreach ( $rows as $case => $pairs ) {
 		'pairs' => $iterations,
 		'comparison' => $comparison,
 	];
-	foreach ( [ 'http_ms', 'fields_ms', 'queries', 'cpu_ms', 'cpu_user_ms', 'cpu_system_ms', 'peak_bytes', 'net_bytes' ] as $metric ) {
+	$metrics = [ 'http_ms', 'fields_ms', 'queries', 'cpu_ms', 'cpu_user_ms', 'cpu_system_ms', 'peak_bytes', 'net_bytes' ];
+	if ( isset( $pairs[0]['on']['redis'] ) ) {
+		$summary['redis'] = $pairs[0]['on']['redis'];
+		$summary['predis'] = $pairs[0]['on']['predis'];
+		$metrics = array_merge( $metrics, [ 'commands', 'hits', 'misses' ] );
+	}
+	foreach ( $metrics as $metric ) {
 		$on    = array_column( array_column( $pairs, 'on' ), $metric );
 		$off   = array_column( array_column( $pairs, 'off' ), $metric );
 		$delta = array_map( static fn( $a, $b ) => $a - $b, $on, $off );

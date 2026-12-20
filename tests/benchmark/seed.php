@@ -12,7 +12,7 @@ if ( extension_loaded( 'xdebug' ) ) {
 }
 define( 'AOFP_SEED', (int) $argv[1] );
 define( 'PLL_ADMIN', true );
-$_SERVER['HTTP_HOST']   = 'localhost:8889';
+$_SERVER['HTTP_HOST']   = 'localhost:' . (int) ( getenv( 'AOFP_PORT' ) ?: 8889 );
 $_SERVER['REQUEST_URI'] = '/';
 require '/var/www/html/wp-load.php';
 

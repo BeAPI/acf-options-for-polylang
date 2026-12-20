@@ -127,6 +127,19 @@ add_action(
 			'repeat'     => FIELDS / 2,
 		][ $case ];
 
+		$redis = null;
+		if ( ! empty( $_SERVER['HTTP_X_AOFP_REDIS'] ) ) {
+			global $wp_object_cache;
+			if ( ! wp_using_ext_object_cache() || ! $wp_object_cache->redis_status() ) {
+				throw new \RuntimeException( 'Redis connection required.' );
+			}
+			$redis = $wp_object_cache->redis_instance();
+			$warm = ! wp_cache_add( 'probe', 'present', 'aofp', 60 );
+			if ( 'present' !== wp_cache_get( 'probe', 'aofp' ) ) {
+				throw new \RuntimeException( 'Missing Redis probe.' );
+			}
+			$initial = $redis->info( 'stats' )['Stats'];
+		}
 		$values = [];
 		$sql    = $wpdb->num_queries;
 		$before = getrusage();
@@ -148,6 +161,13 @@ add_action(
 		$user    = cpu_ms( $before, $after, 'ru_utime' );
 		$system  = cpu_ms( $before, $after, 'ru_stime' );
 		$queries = $wpdb->num_queries - $sql;
+
+		if ( $redis ) {
+			$final = $redis->info( 'stats' )['Stats'];
+			if ( ! $wp_object_cache->redis_status() || $final['evicted_keys'] ) {
+				throw new \RuntimeException( 'Invalid Redis sample.' );
+			}
+		}
 
 		// Different storage paths must still return equivalent, nonempty content.
 		foreach ( $values as $index => $value ) {
@@ -181,6 +201,15 @@ add_action(
 			'peak_bytes' => $peak,
 			'net_bytes' => $net,
 		];
+		if ( $redis ) {
+			$result['state'] = $warm ? 'warm' : 'cold';
+			$result['redis'] = $wp_object_cache->redis_version();
+			$result['predis'] = \Predis\Client::VERSION;
+			// The second snapshot includes the first INFO command.
+			$result['commands'] = $final['total_commands_processed'] - $initial['total_commands_processed'] - 1;
+			$result['hits'] = $final['keyspace_hits'] - $initial['keyspace_hits'];
+			$result['misses'] = $final['keyspace_misses'] - $initial['keyspace_misses'];
+		}
 		echo '<!--aofp ' . wp_json_encode( $result ) . ' -->';
 	}
 );
