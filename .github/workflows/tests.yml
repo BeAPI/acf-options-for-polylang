@@ -51,6 +51,7 @@ jobs:
             }'
       - run: npm run test:unit
       - run: npm run test:functional
+      - run: npm run test:cache:multisite
       - run: npm run test:bootstrap
       - run: npm run test:graphql
       - run: npm run test:e2e
@@ -80,9 +81,9 @@ jobs:
       - run: composer install --prefer-dist --no-progress
       - run: npm install
       - run: npm run wp-env:start -- --xdebug=coverage
-      - name: Generate unit coverage in wp-env
+      - name: Generate unit and functional coverage in wp-env
         run: |
-          npm run test:unit -- --coverage-clover=coverage.xml
+          npm run test:coverage
       - name: Validate and summarize Clover coverage
         run: |
           python3 - <<'PYTHON'
@@ -94,14 +95,14 @@ jobs:
           total = int(totals.attrib["statements"])
           if not 0 < covered <= total:
               raise SystemExit("Invalid or empty Clover statement coverage")
-          summary = f"Unit coverage — {covered}/{total} statements ({covered / total:.1%})"
+          summary = f"Unit + functional coverage — {covered}/{total} statements ({covered / total:.1%})"
           print(summary)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as report:
               print(summary, file=report)
           PYTHON
       - uses: actions/upload-artifact@v4
         with:
-          name: unit-coverage
+          name: phpunit-coverage
           path: coverage.xml
           if-no-files-found: error
           retention-days: 5
@@ -119,7 +120,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: unit-coverage
+          name: phpunit-coverage
       - name: Check whether Codecov lists the public repository
         id: codecov
         run: |
@@ -129,8 +130,8 @@ jobs:
           if curl -fsS --max-time 10 "https://api.codecov.io/api/v2/github/$owner/repos/?search=$repo" |
              jq -e '.count == 0 and .results == []' >/dev/null; then
             echo "listed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Codecov does not list $GITHUB_REPOSITORY. Coverage is available in the unit-coverage artifact."
-            echo "Codecov does not list this repository. The Clover report is available in the unit-coverage artifact." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Codecov does not list $GITHUB_REPOSITORY. Coverage is available in the phpunit-coverage artifact."
+            echo "Codecov does not list this repository. The Clover report is available in the phpunit-coverage artifact." >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: codecov/codecov-action@v5
         if: steps.codecov.outputs.listed != 'false'
@@ -139,5 +140,5 @@ jobs:
           use_oidc: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
           disable_search: true
           files: ./coverage.xml
-          flags: unittests
+          flags: phpunit
           fail_ci_if_error: false

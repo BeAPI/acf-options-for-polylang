@@ -97,7 +97,21 @@ checking the archive. The check runs on pull requests without contacting SVN.
 
 ## Performance benchmark
 
-Compare [before and after batching](tests/benchmark/BATCHING.md) or review
+Run `npm run benchmark -- 60 cache` to reproduce the [F5 cache comparison](tests/benchmark/F5.md).
+Both requests run the plugin with a custom choice for the first English field
+on each page. The baseline removes only the two option preloading callbacks
+before the measured reads. The query counter includes F5 choices.
+
+Run `npm run benchmark:redis -- 60` for the [cold and warm Redis comparison](tests/benchmark/REDIS.md).
+Start wp-env without Xdebug and leave the test site's `object-cache.php` slot
+free. The host needs Docker Compose, curl, unzip and shasum. Set
+`WP_ENV_TESTS_PORT` when using a nonstandard port. The script starts a
+temporary Redis on the test container's loopback interface and checks the
+Redis Object Cache archive before linking the drop-in. It stops Redis and
+removes its temporary files on exit. Each run replaces the local benchmark
+outputs, so copy them before starting another run.
+
+For historical context, compare [before and after batching](tests/benchmark/BATCHING.md) or review
 the [original reference run](tests/benchmark/RESULTS.md) on PHP 8.6.1 and WordPress 7.2.
 
 Run `npm run benchmark -- 60` after the correctness checks on an idle machine.
@@ -110,7 +124,7 @@ English has the repeater and half of the scalar values. The seeder checks for
 Repeated runs reuse the data. Reset the test database as described above to start over.
 
 Each pair loads the same English homepage twice through Apache on loopback.
-Only the target plugin is removed from the active list for the baseline request.
+In the default comparison (`plugin`), only the target plugin is removed from the active list for the baseline request.
 The test-only MU plugin suppresses the demo preview on measured requests.
 It checks the current language, effective storage ID, scalar content and related
 posts. No plugin activation state is changed in the database. Page IDs rotate
@@ -130,12 +144,30 @@ nearest-rank p50/p95. `http_ms` measures full HTML responses, `fields_ms` the
 timed ACF block, and `queries` its SQL count. `delta` is the distribution of
 paired on-minus-off differences. The difference between two separate medians
 can be different. `tests/_output/samples.json` contains individual measurements.
-The test uses sequential requests, a warm database and no persistent object
-cache. It does not estimate concurrent capacity or production response times.
+Resource measurements require PHP 8.2+ in the Linux wp-env container. Check
+that the report header shows `xdebug: false` before comparing timings.
+
+- `cpu_ms` is the sum of user and system CPU time for the Apache PHP worker
+  during the field reads. `getrusage()` supplies the two components in
+  `cpu_user_ms` and `cpu_system_ms`. Database CPU and time waiting for SQL
+  are outside this metric.
+- `peak_bytes` is the increase above the starting PHP heap usage at the
+  highest point during those reads. The fixture resets PHP's peak counter
+  just before timing so WordPress startup cannot mask a smaller peak.
+- `net_bytes` is the change in PHP heap usage at the end of the block, with
+  field results still in scope. Both memory metrics use PHP allocations
+  and exclude unused allocator capacity, process RSS and database memory.
+
+All modes use sequential requests and a warm database. Only the Redis
+mode uses a persistent object cache. It does not estimate concurrent capacity or production response times.
 
 ## Test Coverage Summary
 
-The unit suite includes **64 test methods** and **95 assertions** with **0 skips**, covering all main classes. Polylang is fully initialized during tests (via `PLL_ADMIN` constant in bootstrap) so all tests run with real Polylang API functions available. Tests run in the context of the ACF options page `theme-general-settings`.
+The Codecov report covers PHP in `classes/` exercised by the unit and functional
+suites in one single-site PHPUnit run. The separate multisite check, browser
+tests and HTTP benchmarks do not contribute to this report. See the
+[option cache scenarios](openspec/changes/verify-option-cache/specs/option-cache/spec.md)
+for the expected behavior and SQL budgets.
 
 **Runtime language switch:** Two tests explicitly cover a change of language at runtime so that option values can differ per language (e.g. FR vs EN): `test_set_current_site_lang_changes_with_runtime_language_switch` and `test_set_options_id_lang_returns_different_id_per_runtime_language`.
 
@@ -235,16 +267,19 @@ Default credentials:
 | `npm run test:setup` | Install npm and Composer dependencies |
 | `npm run test:up` | Start wp-env and update sources |
 | `npm run test:functional` | Run the functional suite |
+| `npm run test:cache:multisite` | Exercise site switching using the WordPress multisite test bootstrap |
+| `npm run test:coverage` | Run both single-site PHPUnit suites with Xdebug and write coverage.xml |
 | `npm run test:e2e` | Run Playwright, including anonymous GraphQL requests |
 | `npm run benchmark` | Seed the test site and measure six scenarios |
+| `npm run benchmark:redis` | Compare cold and warm Redis reads with and without preloading |
 | `npm run test:down` | Stop wp-env without deleting data |
 
 ### PHPUnit commands
 
 ```bash
 npm run test:unit -- --filter test_instance_exists
-npm run wp-env:start -- --xdebug=coverage
-npm run test:unit -- --coverage-clover=coverage.xml
+WP_ENV_PHP_VERSION=8.3 npm run wp-env:start -- --xdebug=coverage
+WP_ENV_PHP_VERSION=8.3 npm run test:coverage
 ```
 
 ### Composer Scripts
@@ -526,10 +561,10 @@ public function test_requires_specific_condition() {
 
 ## Continuous Integration
 
-The integration job in `.github/workflows/tests.yml` runs the three suites
+The integration job in `.github/workflows/tests.yml` runs the suites and the multisite check
 against WordPress 7.1.5 and 7.2 on PHP 8.4, 8.5 and 8.6. A separate wp-env
-job validates the Clover report and writes statement coverage to the GitHub
-Actions summary. The `unit-coverage` artifact contains the XML for five days.
+job runs both PHPUnit suites together, validates the combined Clover report and writes statement coverage to the GitHub
+Actions summary. The `phpunit-coverage` artifact contains the XML for five days.
 The reporting job checks Codecov's public repository list. If the repository
 is missing, it reports that in the summary. Once listed, the optional upload
 runs automatically with GitHub OIDC on same-repository runs.

@@ -1,10 +1,13 @@
 <?php
 namespace BEA\ACF_Options_For_Polylang\Tests;
 
+use BEA\ACF_Options_For_Polylang\Inheritance;
+
 /** Count only the queries that touch the fixture's option keys, including misses. */
 class OptionCacheTest extends \WP_UnitTestCase {
 	private $language;
 	private $queries = [];
+	private $choice_queries = [];
 
 	public function set_up() {
 		parent::set_up();
@@ -46,6 +49,9 @@ class OptionCacheTest extends \WP_UnitTestCase {
 			function ( $sql ) use ( $page ) {
 				if ( 0 === strpos( $sql, 'SELECT' ) && false !== strpos( $sql, $page . '_' ) ) {
 					$this->queries[] = $sql;
+				}
+				if ( 0 === strpos( $sql, 'SELECT' ) && false !== strpos( $sql, 'bea_aofp_custom_' ) ) {
+					$this->choice_queries[] = $sql;
 				}
 				return $sql;
 			}
@@ -123,6 +129,7 @@ class OptionCacheTest extends \WP_UnitTestCase {
 		get_field( 'site_title', $page );
 		get_field( 'site_description', $page );
 		$this->assertFalse( wp_cache_get( $page . '_contact_email', 'options' ) );
+		$this->assertFalse( wp_cache_get( '_' . $page . '_contact_email', 'options' ) );
 		$this->assertSame( 'contact_email-batch-excluded', get_field( 'contact_email', $page ) );
 	}
 
@@ -202,5 +209,165 @@ class OptionCacheTest extends \WP_UnitTestCase {
 		$this->assertSame( 'Item 64', get_field( 'large_64', $page ) );
 		$this->assertSame( 'Item 67', wp_cache_get( $page . '_en_US_large_67', 'options' ) );
 		$this->assertCount( 6, $this->queries );
+	}
+
+	public function test_custom_empty_and_shared_values_after_a_multilingual_edit() {
+		$page = 'batch-choices';
+		$this->register_page( $page );
+		$this->seed( $page );
+		$field = acf_get_field( 'field_contact_email' );
+		update_field( 'field_contact_email', '', $page );
+		Inheritance::set_customized( $page . '_en_US', $field, true );
+		$this->start_recording( $page );
+
+		foreach ( [ 'en', 'fr' ] as $slug ) {
+			PLL()->curlang = PLL()->model->get_language( $slug );
+			$this->assertSame( "site_title-$page", get_field( 'site_title', $page ) );
+			$this->assertSame( "site_description-$page", get_field( 'site_description', $page ) );
+			$this->assertSame( 'en' === $slug ? '' : "contact_email-$page", get_field( 'contact_email', $page ) );
+		}
+		$this->assertCount( 2, $this->choice_queries );
+		$this->assertStringContainsString( md5( $page . '_en_US' ), $this->choice_queries[0] );
+		$this->assertStringContainsString( md5( $page . '_fr_FR' ), $this->choice_queries[1] );
+
+		PLL()->curlang = false;
+		update_field( 'field_contact_email', 'edited@example.org', $page );
+		// Start a new ACF read cycle, retaining the warmed WordPress cache.
+		acf_get_store( 'values' )->reset();
+		PLL()->curlang = PLL()->model->get_language( 'fr' );
+		$this->assertSame( 'edited@example.org', get_field( 'contact_email', $page ) );
+		PLL()->curlang = PLL()->model->get_language( 'en' );
+		$this->assertSame( '', get_field( 'contact_email', $page ) );
+		Inheritance::set_customized( $page . '_en_US', $field, false );
+		$this->assertSame( 'edited@example.org', get_field( 'contact_email', $page ) );
+	}
+
+	public function test_repeater_primes_a_full_batch_and_the_remainder() {
+		$page = 'batch-rows';
+		$this->register_page( $page );
+		acf_add_local_field_group(
+			[
+				'key'    => 'group_batch_rows',
+				'title'  => 'Long list',
+				'fields' => [
+					[
+						'key'        => 'field_batch_rows',
+						'name'       => 'items',
+						'label'      => 'Items',
+						'type'       => 'repeater',
+						'sub_fields' => [
+							[
+								'key' => 'field_batch_text',
+								'name' => 'text',
+								'label' => 'Text',
+								'type' => 'text',
+							],
+							[
+								'key' => 'field_batch_code',
+								'name' => 'code',
+								'label' => 'Code',
+								'type' => 'text',
+							],
+						],
+					],
+				],
+			]
+		);
+		$expected = [];
+		for ( $i = 0; $i < 33; ++$i ) {
+			$expected[] = [
+				'text' => "Item $i",
+				'code' => "ID $i",
+			];
+		}
+		update_field( 'field_batch_rows', $expected, $page );
+		$this->start_recording( $page );
+		$this->assertSame( $expected, get_field( 'items', $page ) );
+		$this->assertLessThanOrEqual( 4, count( $this->queries ) );
+		foreach ( [ 31, 32 ] as $row ) {
+			$this->assertSame( 'field_batch_code', wp_cache_get( "_{$page}_en_US_items_{$row}_code", 'options' ) );
+		}
+		$this->assertCount( 2, array_filter( $this->queries, static fn( $sql ) => false !== strpos( $sql, '_items_' ) ) );
+	}
+
+	public function test_admin_does_not_prime_siblings() {
+		$page = 'batch-admin';
+		$this->register_page( $page );
+		$this->seed( $page . '_en_US' );
+		set_current_screen( 'dashboard' );
+		$this->start_recording( $page );
+		$this->assertSame( "site_title-{$page}_en_US", get_field( 'site_title', $page ) );
+		$this->assertSame( "site_description-{$page}_en_US", get_field( 'site_description', $page ) );
+		$this->assertFalse( wp_cache_get( $page . '_en_US_contact_email', 'options' ) );
+		$this->assertFalse( wp_cache_get( '_' . $page . '_en_US_contact_email', 'options' ) );
+	}
+
+	public function test_nested_repeaters_keep_local_row_paths() {
+		$page = 'batch-nested';
+		$this->register_page( $page );
+		$label = [
+			'key'  => 'field_batch_label',
+			'name' => 'caption',
+			'type' => 'text',
+		];
+		$inner = [
+			'key'        => 'field_batch_inner',
+			'name'       => 'links',
+			'type'       => 'repeater',
+			'sub_fields' => [ $label ],
+		];
+		$outer = [
+			'key'        => 'field_batch_outer',
+			'name'       => 'sections',
+			'type'       => 'repeater',
+			'sub_fields' => [ $inner ],
+		];
+		acf_add_local_field_group(
+			[
+				'key'    => 'group_batch_nested',
+				'title'  => 'Sections',
+				'fields' => [ $outer ],
+			]
+		);
+		PLL()->curlang = false;
+		update_field( 'field_batch_outer', [ [ 'links' => [ [ 'caption' => 'Shared' ] ] ] ], $page );
+		PLL()->curlang = PLL()->model->get_language( 'en' );
+		$rows = [
+			[ 'links' => [ [ 'caption' => '' ], [ 'caption' => 'Second' ] ] ],
+			[ 'links' => [ [ 'caption' => 'Third' ] ] ],
+		];
+		update_field( 'field_batch_outer', $rows, $page );
+		$this->start_recording( $page );
+		$this->assertSame( $rows, get_field( 'sections', $page ) );
+		$this->assertSame( 'field_batch_label', wp_cache_get( "_{$page}_en_US_sections_1_links_0_caption", 'options' ) );
+		$this->assertFalse( wp_cache_get( "{$page}_sections_0_links_0_caption", 'options' ) );
+	}
+
+	/** @group ms-required */
+	public function test_batches_are_independent_after_switch_to_blog() {
+		$page = 'batch-network';
+		$this->register_page( $page );
+		$second = self::factory()->blog->create();
+		$this->seed( $page . '_en_US' );
+		wp_cache_flush_runtime();
+		get_field( 'site_title', $page );
+		get_field( 'site_description', $page );
+		$key = $page . '_en_US_contact_email';
+		$this->assertSame( 'contact_email-batch-network_en_US', wp_cache_get( $key, 'options' ) );
+
+		switch_to_blog( $second );
+		try {
+			$this->seed( $page . '_en_US' );
+			update_option( $key, 'second@example.org', false );
+			wp_cache_delete( $key, 'options' );
+			get_field( 'site_title', $page );
+			$this->assertFalse( wp_cache_get( $key, 'options' ) );
+			get_field( 'site_description', $page );
+			$this->assertSame( 'second@example.org', wp_cache_get( $key, 'options' ) );
+			$this->assertSame( 'second@example.org', get_field( 'contact_email', $page ) );
+		} finally {
+			restore_current_blog();
+		}
+		$this->assertSame( 'contact_email-batch-network_en_US', get_field( 'contact_email', $page ) );
 	}
 }
