@@ -40,9 +40,11 @@ add_filter( 'bea.aofp.get_default', static function ( $enabled, $post_id ) {
 
 For field-level control, `bea.aofp.get_default_enable` runs first. It receives the enabled flag, the potentially localized ID and the ACF field array. Preserve the incoming flag for other fields so the normal admin and AJAX rules still apply.
 
-### Changes on master since 2.0.0
+### Upgrading from 2.0.0 to 2.1.0
 
-When no translation is stored, a shared value takes precedence over an ACF field default. An empty repeater inherits the shared list as a whole. Once translated rows exist, empty subfields stay empty even if a shared row has a value at the same position.
+When no translation is stored, a shared value takes precedence over an ACF field default. In Automatic mode an empty repeater inherits the shared list as a whole. Once translated rows exist, empty subfields stay empty even if a shared row has a value at the same position.
+
+Explicitly keeping a local value disables fallback for that field, including an empty repeater. Existing values retain their original storage keys. No migration is required.
 
 ## Keep a page shared
 

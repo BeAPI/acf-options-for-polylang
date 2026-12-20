@@ -4,7 +4,7 @@
 
 ## Installation
 
-1. On WordPress 6.0+ with PHP 7.4+, activate [ACF PRO](https://www.advancedcustomfields.com/pro/) 5.6.0+ and [Polylang](https://wordpress.org/plugins/polylang/). Add your languages in Polylang.
+1. On WordPress 6.0+ with PHP 7.4+, activate [ACF PRO](https://www.advancedcustomfields.com/pro/) 5.6.0+ and either [Polylang](https://wordpress.org/plugins/polylang/) or Polylang Pro. Add your languages in Polylang.
 2. Check that you have an ACF options page with fields. Your theme or site administrator may already have set one up.
 3. Go to **Plugins → Add New Plugin**, search for **ACF Options for Polylang**, then install and activate it.
 
@@ -28,13 +28,25 @@ For example, if you only translate the message into French, visitors see the fol
 
 In **Automatic** mode, to use the shared message again, clear the French text and save. The French editor can show a blank field while visitors see “Get in touch”. A saved zero or an unchecked true/false field counts as a value.
 
+## Choose how a field inherits
+
+When fallback is enabled, choose a mode next to the translated field and save the page.
+
+| Choice | What visitors see |
+| --- | --- |
+| **Automatic** | The translation when available. Empty text uses the shared text. |
+| **Keep this language’s value, even if empty** | The local value, including an empty field or an empty list. |
+| **Remove translation and follow All languages** | The shared value and its future updates. Saving removes the translation and returns the field to Automatic. |
+
+One choice covers the entire repeater. If you translate just one row, visitors see that row alone. Blank subfields stay blank. To show no rows in one language, keep the local value and remove every row before saving.
+
 ## Review the shared value
 
 Text, textarea, number, email and URL fields show a read-only preview. Toggles show **Yes** or **No**. Select and radio fields show the labels of the selected choices.
 
 For other fields, including images, galleries, repeaters and passwords, choose **View the shared value in All languages**. This opens the same settings page in a new tab. Your unsaved translation stays in the original tab. Saving there still updates the language you started editing, even if you opened the editor without a language in the URL. The link also appears if a stored choice no longer has a label.
 
-Opening the link does not change inheritance. **Remove translation and follow All languages** deletes the local value when you save. **Keep this language’s value, even if empty** preserves an intentionally empty translation.
+Opening the link does not change inheritance.
 
 ## Troubleshooting
 

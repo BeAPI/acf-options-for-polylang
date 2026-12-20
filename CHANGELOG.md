@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.1.0
+
+### Translation controls
+
+* Choose how each field uses the value from **All languages**. **Automatic** keeps the existing behavior for fields without an explicit choice.
+* Choose **Keep this language’s value, even if empty** to hide shared content in one language.
+* Choose **Remove translation and follow All languages** to restore inheritance. The editor warns you before saving deletes the local value.
+* Preview shared text, numbers, email addresses, URLs and toggles. Select and radio fields show labels in place of stored keys.
+* Open the same settings page in a new tab for images, galleries, repeaters and other fields without an inline preview. Saving in the original tab and ACF AJAX requests keep the original language.
+
+### Fixes
+
+* Use the shared value when no translation exists, even when ACF supplies a field default. Saving another field no longer creates a translation from an untouched default.
+* Treat repeaters as complete lists. Empty subfields in translated rows stay empty even when a shared row has a value at the same position.
+* Keep inheritance choices scoped to the parent field for nested groups, clones and flexible content.
+* Respect excluded storage IDs containing `option` and preserve underscores in shared IDs.
+* Avoid treating numeric post IDs as options pages on PHP 7.4.
+
+### Performance and compatibility
+
+* Batch WordPress option reads for field groups and repeaters on WordPress 6.4 and later. WordPress still handles cache invalidation.
+* Declare Polylang as a WordPress plugin dependency. Activate Polylang or Polylang Pro before activating this plugin.
+* Update bundled French, German and Dutch translations, including Belgian Dutch.
+* Expand the user and developer guides with fallback rules and an opt-in WPGraphQL example.
+* Add OpenSpec scenarios, integration tests, browser tests, REST and AJAX checks, multisite checks and cache benchmarks. Test WordPress 7.1.5 and 7.2 with PHP 8.4 through 8.6.
+
+### Upgrading from 2.0.0
+
+Existing translations and shared values stay in place. No database migration or theme changes are required. Review translated repeaters if your site relied on empty subfields inheriting values from shared rows.
+
 ## 2.0.0
 
 ### 🚨 Breaking Changes
