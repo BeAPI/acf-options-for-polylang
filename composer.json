@@ -1,7 +1,7 @@
 {
 	"name": "bea/acf-options-for-polylang",
 	"description": "Improves Polylang by adding per-language support for ACF options pages—each language can have its own option values.",
-	"license": "GPL-3.0-or-later",
+	"license": "GPL-2.0-or-later",
 	"type": "wordpress-plugin",
 	"keywords": [
 		"acf-options",

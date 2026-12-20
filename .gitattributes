@@ -13,6 +13,7 @@ psalm.xml export-ignore
 .wp-env*.json export-ignore
 /tests export-ignore
 /openspec export-ignore
+/docs export-ignore
 package*.json export-ignore
 phpunit.xml* export-ignore
 playwright.config.* export-ignore

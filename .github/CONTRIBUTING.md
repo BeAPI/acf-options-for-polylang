@@ -1,30 +1,23 @@
-Thanks for contributing !
+# Contributing to ACF Options for Polylang
 
-# Getting Started
+[Overview](../README.md) · [Usage](../docs/usage.md) · [Integration](../docs/integration.md) · [Testing](../TESTING.md)
 
-* Make sure you have a [GitHub account](https://github.com/signup/free).
-* Check if your issue has already been discussed (or even fixed) earlier. You can [search for existing issues](../../../issues?q=is%3Aissue).
-* Assuming it does not already exist, [create a new issue](../../../issues/new).
-  * Clearly describe the issue. In case you want to report a bug, include steps to reproduce it.
-  * Make sure you fill in the requested details to provide as much information as possible.
-* Fork the repository on GitHub.
+For help configuring your site, use the [WordPress.org support forum](https://wordpress.org/support/plugin/acf-options-for-polylang/).
 
-# Making Changes
+## Report a bug or suggest a feature
 
-* Create a topic branch from where you want to base your work.
-  * This is usually the `master` branch.
-  * Only target release branches if you are certain your fix must be on that branch.
-  * To quickly create a topic branch based on the `master` branch:
-    * `git checkout -b issue/{issue-number} master`
-    * a good example is `issue/7`
-* Make commits of logical units and that messages are helpful.
+[Search existing issues](https://github.com/BeAPI/acf-options-for-polylang/issues) before [opening an issue](https://github.com/BeAPI/acf-options-for-polylang/issues/new).
 
-# Submitting Changes
+- For bugs, include the WordPress, PHP, ACF, Polylang and plugin versions. Describe the field type, selected language, shared value, steps to reproduce, expected result and actual result. Use sample data.
+- For features, describe the task you want to complete and give an example.
 
-* Push your changes to the according topic branch in your fork of the repository.
-* [Create a pull request](../../../compare) to our repository.
-* Wait for feedback. The team looks at pull requests on a regular basis.
+## Submit a change
 
-# License
+1. Fork the repository and create a topic branch from `master`.
+2. For code changes, follow the [local setup and test commands](../TESTING.md#reproduce-the-integration-matrix). Check the [scenario matrix](../tests/SCENARIOS.md) for existing coverage and add a regression test for bug fixes.
+3. Follow the [WordPress Coding Standards](https://developer.wordpress.org/coding-standards/wordpress-coding-standards/php/). Document new hooks and update the relevant guide. For packaging changes, [check the WordPress.org archive](../TESTING.md#check-the-wordpressorg-package).
+4. Push your branch and [open a pull request](https://github.com/BeAPI/acf-options-for-polylang/compare) against `master`. Link the issue, summarize the change and list the checks you ran.
 
-By contributing code, you grant its use under the [GPLv3 or Later license](../LICENSE.md).
+## License
+
+By contributing code, you grant its use under the [GPLv2 or later](../LICENSE.md).

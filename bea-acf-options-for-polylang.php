@@ -6,12 +6,12 @@ Description: Improves Polylang by adding per-language support for ACF options pa
 Version: 2.0.0
 Requires at least: 6.0
 Requires PHP: 7.4
-Tested up to: 6.9
+Tested up to: 7.2
 Author: Be API
 Author URI: https://beapi.fr
 Contributors: Maxime Culea, Amaury BALMER
-License: GPL-3.0+
-License URI: https://www.gnu.org/licenses/gpl-3.0.html
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Text Domain: bea-acf-options-for-polylang
 Domain Path: /languages
 Network: false

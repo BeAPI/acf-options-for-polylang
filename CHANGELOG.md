@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 - Unreleased
+## 2.0.0
 
 ### 🚨 Breaking Changes
 * **BREAKING**: Minimum PHP version raised from 5.6 to 7.4
