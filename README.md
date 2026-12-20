@@ -16,6 +16,8 @@ Requires WordPress 6.0+, PHP 7.4+, ACF PRO 5.6.0+ with an options page, and Poly
 2. Select **All languages** in the WordPress toolbar and save a shared value on your options page.
 3. Switch to a language, save a translation and check both versions on your site.
 
+In 2.1.0, use **Automatic** for the usual fallback, keep a translation intentionally empty or remove it to follow **All languages**. [Compare the three modes](docs/usage.md#choose-how-a-field-inherits).
+
 Existing ACF templates keep working. For example, `get_field( 'footer_disclaimer', 'options' )` reads the value for the current language.
 
 [Support](https://wordpress.org/support/plugin/acf-options-for-polylang/) · [Changelog](CHANGELOG.md) · [GPLv2 or later](LICENSE.md) · Maintained by [Be API](https://beapi.fr/)

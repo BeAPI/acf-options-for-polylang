@@ -1,89 +1,98 @@
-# Copyright (C) 2019 Be API
-# This file is distributed under the same license as the ACF Options for Polylang plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: ACF Options for Polylang 1.1.7\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/acf-options-for-"
-"polylang\n"
-"POT-Creation-Date: 2026-02-16 09:59+0100\n"
-"PO-Revision-Date: 2026-02-16 09:59+0100\n"
-"Last-Translator: \n"
-"Language-Team: \n"
-"Language: fr\n"
+"Project-Id-Version: ACF Options for Polylang 2.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/acf-options-for-polylang/\n"
+"POT-Creation-Date: 2026-12-20 20:06+0000\n"
+"PO-Revision-Date: 2026-12-20 20:06+0000\n"
+"Last-Translator: Be API\n"
+"Language-Team: fr_FR\n"
+"Language: fr_FR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
-"X-Generator: Poedit 3.2.2\n"
 "X-Domain: bea-acf-options-for-polylang\n"
 
 #. translators: %s: current language name
-#: classes/admin.php:39
+#: classes/admin.php:43
 #, php-format
 msgid "You are changing the options for language %s"
-msgstr "Vous changez les options pour la langue %s"
+msgstr "Vous modifiez les options pour la langue suivante : %s"
 
-#: classes/admin.php:41
+#: classes/admin.php:45
 msgid ""
 "<strong>Be careful</strong>, you are going to modify the untranslated "
 "options, they will probably be used as defaults if the translation is not "
 "completed."
-msgstr ""
-"<strong>Soyez prudent</strong>, vous allez modifier les options non "
-"traduites, elles seront probablement utilisées comme valeurs par défaut si "
-"la traduction n’est pas terminée."
+msgstr "<strong>Attention</strong>, vous allez modifier les options communes. Elles serviront de valeurs par défaut si la traduction est incomplète."
 
-#: classes/admin.php:44
+#: classes/admin.php:48
 msgid "Use the language switcher in the admin bar to change the language."
-msgstr ""
-"Utilisez le sélecteur de langue dans la barre d'administration pour changer "
-"la langue."
+msgstr "Utilisez le sélecteur de langue de la barre d’administration pour changer de langue."
+
+#: classes/admin.php:169
+msgid "Automatic · currently using All languages"
+msgstr "Automatique · valeur commune utilisée"
+
+#: classes/admin.php:169
+msgid "Automatic · currently using this translation"
+msgstr "Automatique · traduction utilisée"
+
+#: classes/admin.php:174 classes/admin.php:175
+msgid "Translation"
+msgstr "Traduction"
+
+#: classes/admin.php:177
+msgid "Keep this language’s value, even if empty"
+msgstr "Conserver la valeur de cette langue, même vide"
+
+#: classes/admin.php:178
+msgid "Remove translation and follow All languages"
+msgstr "Supprimer la traduction et utiliser la valeur commune"
+
+#: classes/admin.php:181
+msgid "Saving deletes this translation. Future changes in All languages will appear here."
+msgstr "L’enregistrement supprimera cette traduction. Les modifications apportées dans « Toutes les langues » s’appliqueront ici."
+
+#: classes/admin.php:184
+msgid "Preview unavailable for this field type."
+msgstr "Aperçu indisponible pour ce type de champ."
+
+#: classes/admin.php:186
+msgid "View the shared value in All languages."
+msgstr "Voir la valeur commune dans « Toutes les langues »."
+
+#: classes/admin.php:187
+msgid "(opens in a new tab)"
+msgstr "(s’ouvre dans un nouvel onglet)"
+
+#: classes/admin.php:192
+msgid "Preview from All languages"
+msgstr "Aperçu de la valeur commune"
+
+#: classes/admin.php:193
+msgid "No value in All languages"
+msgstr "Aucune valeur dans « Toutes les langues »"
 
 #: classes/requirements.php:16
 msgid "Advanced Custom Fields and Polylang are required plugins."
-msgstr "Les extensions Advanced Custom Fields et Polylang sont requises."
+msgstr "Les extensions Advanced Custom Fields et Polylang sont nécessaires."
 
 #: classes/requirements.php:22
 msgid "Advanced Custom Fields should be on version 5.6.0 or above."
-msgstr "Advanced Custom Fields doit être sur la version 5.6.0 ou supérieure."
+msgstr "Advanced Custom Fields version 5.6.0 ou ultérieure est nécessaire."
 
-#: tests/mu-plugins/setup-polylang.php:91
-msgid "Theme General Settings"
-msgstr ""
-
-#: tests/mu-plugins/setup-polylang.php:92
-msgid "Theme Settings"
-msgstr ""
-
-#: tests/mu-plugins/setup-polylang.php:258
-#: tests/mu-plugins/setup-polylang.php:295
-msgid "None"
-msgstr ""
-
-#: tests/mu-plugins/setup-polylang.php:277
-msgid "Related"
-msgstr ""
-
-#: tests/mu-plugins/setup-polylang.php:313
+#: classes/admin.php:127
 msgid "Yes"
-msgstr ""
+msgstr "Oui"
 
-#: tests/mu-plugins/setup-polylang.php:313
+#: classes/admin.php:127
 msgid "No"
-msgstr ""
-
-#: tests/mu-plugins/setup-polylang.php:335
-#: tests/mu-plugins/setup-polylang.php:357
-msgid "Theme options (current language)"
-msgstr ""
-
-#: tests/mu-plugins/setup-polylang.php:343
-msgid "Theme options (default / untranslated)"
-msgstr ""
+msgstr "Non"
 
 #. Plugin Name of the plugin/theme
 msgid "ACF Options for Polylang"
-msgstr "Options ACF pour Polylang"
+msgstr "ACF Options for Polylang"
 
 #. Plugin URI of the plugin/theme
 msgid "https://github.com/BeAPI/acf-options-for-polylang"
@@ -91,11 +100,9 @@ msgstr "https://github.com/BeAPI/acf-options-for-polylang"
 
 #. Description of the plugin/theme
 msgid ""
-"Improves Polylang by adding per-language support for ACF options pages—each "
-"language can have its own option values."
-msgstr ""
-"Améliore Polylang en ajoutant la prise en charge par langue des pages "
-"d'options ACF : chaque langue peut avoir ses propres valeurs d'options."
+"Improves Polylang by adding per-language support for ACF options pages—"
+"each language can have its own option values."
+msgstr "Avec Polylang, définissez des valeurs différentes pour chaque langue sur les pages d’options ACF."
 
 #. Author of the plugin/theme
 msgid "Be API"
@@ -104,6 +111,3 @@ msgstr "Be API"
 #. Author URI of the plugin/theme
 msgid "https://beapi.fr"
 msgstr "https://beapi.fr"
-
-#~ msgid "Add ACF options page support for Polylang."
-#~ msgstr "Ajout de la prise en charge des pages d’options ACF pour Polylang."

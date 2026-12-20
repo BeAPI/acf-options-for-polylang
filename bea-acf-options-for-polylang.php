@@ -3,7 +3,7 @@
 Plugin Name: ACF Options for Polylang
 Plugin URI: https://github.com/BeAPI/acf-options-for-polylang
 Description: Improves Polylang by adding per-language support for ACF options pages—each language can have its own option values.
-Version: 2.0.0
+Version: 2.1.0
 Requires at least: 6.0
 Requires PHP: 7.4
 Tested up to: 7.2
@@ -41,7 +41,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants
-define( 'BEA_ACF_OPTIONS_FOR_POLYLANG_VERSION', '2.0.0' );
+define( 'BEA_ACF_OPTIONS_FOR_POLYLANG_VERSION', '2.1.0' );
 
 /**
  * Polylang language attribute used for option key suffix (e.g. 'locale' → fr_FR, 'slug' → fr).

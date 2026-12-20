@@ -4,7 +4,7 @@ Donate link: https://www.paypal.me/BeAPI
 Tags: acf, polylang, options page, multilingual, translation
 Requires at least: 6.0
 Tested up to: 7.2
-Stable tag: 2.0.0
+Stable tag: 2.1.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -19,6 +19,8 @@ For example, save “Contact us” under **All languages** and “Contactez-nous
 
 * Keep existing ACF options as shared values.
 * Translate only the fields that need to change.
+* Leave a translation intentionally blank or restore the shared value.
+* Preview shared values while editing a translation.
 * Keep using your theme's existing ACF calls.
 
 You need [Advanced Custom Fields PRO](https://www.advancedcustomfields.com/pro/) 5.6.0 or later with an options page and [Polylang](https://wordpress.org/plugins/polylang/) with languages configured. You enter translations yourself.
@@ -27,7 +29,7 @@ See the [illustrated usage guide](https://github.com/BeAPI/acf-options-for-polyl
 
 == Installation ==
 
-1. Install and activate ACF PRO and Polylang. Add your languages in Polylang.
+1. Install and activate ACF PRO and either Polylang or Polylang Pro. Add your languages in Polylang.
 2. Check that your site has an ACF options page with a field group assigned to it.
 3. In **Plugins → Add New Plugin**, search for **ACF Options for Polylang**, then install and activate it.
 4. Choose **All languages** in the toolbar. Open your options page and save a shared value.
@@ -49,7 +51,15 @@ Existing ACF options remain available under **All languages**. Deactivating the 
 
 = Why is a field blank in the editor but filled on the site? =
 
-The editor shows the translation for the selected language. On the front end, an empty text field normally uses the shared text. To restore that behavior, clear the translated text and save. A saved zero or false value counts as a translation.
+In **Automatic** mode, an empty text field uses the shared text on the site. A saved zero or false value counts as a translation.
+
+= How do I leave a translation empty or restore the shared value? =
+
+Choose **Keep this language’s value, even if empty**, clear the field and save. To restore inheritance, choose **Remove translation and follow All languages** and save. This deletes the local translation. For repeaters the choice applies to the whole list.
+
+= How do I check the shared value while editing? =
+
+Expand **Preview from All languages** for simple fields. For images, galleries and other complex fields, follow **View the shared value in All languages**. It opens the same settings page in a new tab. Your original form keeps its language and unsaved edits.
 
 = Do I need to change my theme? =
 
@@ -73,6 +83,15 @@ See the [contribution guide](https://github.com/BeAPI/acf-options-for-polylang/b
 
 == Changelog ==
 
+= 2.1.0 =
+* Choose how individual fields inherit shared values. Keep intentionally empty translations or restore shared values.
+* Preview shared values in the editor and open complex fields in a separate tab.
+* Keep the original editing language when another tab switches to All languages.
+* Reduce database queries for field groups and repeaters on WordPress 6.4 and later.
+* Fix fallback when ACF supplies a default value and prevent translated repeater rows from inheriting unrelated subfields.
+* Respect excluded options pages and custom storage IDs. Fix numeric post ID handling on PHP 7.4.
+* Update translations, documentation and tests for WordPress 7.2 and PHP 8.6.
+
 = 2.0.0 =
 * Requires WordPress 6.0 or later and PHP 7.4 or later.
 * Choose a Polylang attribute such as the language slug for option keys. The locale remains the default.
@@ -85,6 +104,9 @@ See the [contribution guide](https://github.com/BeAPI/acf-options-for-polylang/b
 See the [full changelog](https://github.com/BeAPI/acf-options-for-polylang/blob/master/CHANGELOG.md) for earlier releases.
 
 == Upgrade Notice ==
+
+= 2.1.0 =
+Existing translations stay in place. No migration is required. Empty subfields in translated repeater rows now stay empty.
 
 = 2.0.0 =
 Check that your site runs WordPress 6.0 or later and PHP 7.4 or later before updating. Keep the default locale suffix to reuse existing translations.
