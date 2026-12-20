@@ -7,20 +7,32 @@ namespace BEA\ACF_Options_For_Polylang;
  * references stay where older versions of the plugin expect them.
  */
 class Inheritance {
+	/** Follow the clone instance rather than the original field's parent. */
+	private static function parents( $field ) {
+		if ( empty( $field['_clone'] ) && ( empty( $field['_name'] ) || $field['_name'] === $field['name'] ) ) {
+			return;
+		}
+
+		$seen = [];
+		$parent = $field['_clone'] ?? ( $field['parent'] ?? false );
+		while ( $parent && ! isset( $seen[ $parent ] ) ) {
+			$seen[ $parent ] = true;
+			$field = acf_get_field( $parent );
+			if ( ! $field ) {
+				break;
+			}
+			yield $field;
+			$parent = $field['_clone'] ?? ( $field['parent'] ?? false );
+		}
+	}
+
 	/** ACF only marks direct children. A group can sit between a row and its inputs. */
 	public static function in_repeater( $field ) {
 		if ( ! empty( $field['parent_repeater'] ) ) {
 			return true;
 		}
-		// Only nested inputs have a storage name prefixed by their container.
-		if ( empty( $field['_name'] ) || $field['_name'] === $field['name'] ) {
-			return false;
-		}
-		$seen = [];
-		while ( ! empty( $field['parent'] ) && ! isset( $seen[ $field['parent'] ] ) ) {
-			$seen[ $field['parent'] ] = true;
-			$field = acf_get_field( $field['parent'] );
-			if ( ! empty( $field['parent_repeater'] ) || 'repeater' === ( $field['type'] ?? '' ) ) {
+		foreach ( self::parents( $field ) as $parent ) {
+			if ( ! empty( $parent['parent_repeater'] ) || 'repeater' === $parent['type'] ) {
 				return true;
 			}
 		}
@@ -69,7 +81,21 @@ class Inheritance {
 	}
 
 	public static function customized( $post_id, $field ) {
-		return isset( get_option( self::option( $post_id ), [] )[ $field['key'] ] );
+		$keys = get_option( self::option( $post_id ), [] );
+		if ( ! $keys ) {
+			return false;
+		}
+
+		// ACF loads children before their container. Apply the saved choice to both.
+		if ( isset( $keys[ $field['_clone'] ?? $field['key'] ] ) ) {
+			return true;
+		}
+		foreach ( self::parents( $field ) as $parent ) {
+			if ( isset( $keys[ $parent['key'] ] ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public static function set_customized( $post_id, $field, $custom ) {

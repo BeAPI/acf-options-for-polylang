@@ -46,6 +46,10 @@ The plugin SHALL preserve existing fallback rules until an editor saves an expli
 - **WHEN** English stores false, the number 0 and the text `"0"` against the shared values true, 7 and “Home”
 - **THEN** the English site returns false, 0 and `"0"` respectively.
 
+#### Scenario: Untouched toggle with a boolean default
+- **WHEN** a true/false field defaults to boolean false, the shared value is on and saving another field submits `"0"` for the untouched English toggle in Automatic mode
+- **THEN** English keeps inheriting the shared value without a local value or reference. An explicitly saved local false stays off, including after switching back to Automatic.
+
 ### Requirement: F3 — Editing and filters
 The plugin SHALL disable automatic fallback in the standard translation form and allow sites to disable public fallback.
 
@@ -110,3 +114,11 @@ When fallback is enabled the plugin SHALL offer “Remove translation and follow
 #### Scenario: No shared content
 - **WHEN** a field inherits but has neither a shared value nor an ACF default
 - **THEN** the preview indicates that the shared value is missing and the editor can still select “Keep this language’s value, even if empty”.
+
+#### Scenario: Local choice on a container
+- **WHEN** a group, grouped clone or flexible content field has a shared child note, and the editor saves an empty English note with “Keep this language’s value, even if empty” on the container
+- **THEN** the note stays empty. Automatic mode retains its existing fallback rules. Removing the translation restores the shared note. The original field of a prefixed clone remains independent.
+
+#### Scenario: Deletion warning before initialization
+- **WHEN** the editor opens a field in Automatic mode or with an explicit local value
+- **THEN** the deletion warning is hidden from the first render, even if the script fails to load. With the controls active, selecting removal shows the warning and changing back hides it without saving. If removal was selected before the script loaded, initialization shows both the warning and the shared preview.

@@ -133,7 +133,7 @@ class Admin {
 					<option value="shared"><?php esc_html_e( 'Remove translation and follow All languages', 'bea-acf-options-for-polylang' ); ?></option>
 				</select>
 			</label>
-			<p class="aofp-warning"><?php esc_html_e( 'Saving deletes this translation. Future changes in All languages will appear here.', 'bea-acf-options-for-polylang' ); ?></p>
+			<p class="aofp-warning" hidden><?php esc_html_e( 'Saving deletes this translation. Future changes in All languages will appear here.', 'bea-acf-options-for-polylang' ); ?></p>
 			<details <?php echo $inherited && ! $custom ? 'open' : ''; ?>>
 				<summary><?php esc_html_e( 'Preview from All languages', 'bea-acf-options-for-polylang' ); ?></summary>
 				<div><?php echo esc_html( '' === $preview ? __( 'No value in All languages', 'bea-acf-options-for-polylang' ) : $preview ); ?></div>
@@ -167,6 +167,10 @@ class Admin {
 				Inheritance::set_customized( $post_id, $field, false );
 				// ACF submits empty inputs and default toggles even when untouched.
 				$default = $field['default_value'] ?? '';
+				// ACF submits toggles as '0' or '1', even for boolean field defaults.
+				if ( 'true_false' === $field['type'] && is_bool( $default ) ) {
+					$default = (int) $default;
+				}
 				$unchanged = '' === $value || [] === $value || $default === $value
 					|| ( is_scalar( $default ) && is_scalar( $value ) && (string) $default === (string) $value );
 				if ( $unchanged && ! Inheritance::stored( $post_id, $field ) ) {

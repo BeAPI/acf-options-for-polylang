@@ -1,6 +1,6 @@
 ## Why
 
-A passing test may accept an incorrect value or enforce an outdated rule. The four capabilities below form the approved basis for the plugin’s behavior. Their 15 requirements and 58 scenarios describe the intended behavior. Details inferred from code remain subject to review. The baseline is `master` at `f7bed6f`, including PRs #108, #109 and #110.
+A passing test may accept an incorrect value or enforce an outdated rule. The four capabilities below form the approved basis for the plugin’s behavior. Their 15 requirements and 61 scenarios describe the intended behavior. Details inferred from code remain subject to review. The baseline is `master` at `f7bed6f`, including PRs #108, #109 and #110.
 
 ## What Changes
 

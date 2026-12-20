@@ -304,3 +304,47 @@ async function waitForEditor(page) {
 	await page.waitForLoadState('load');
 	await page.evaluate(() => new Promise(resolve => window.jQuery(() => resolve())));
 }
+
+test('F5.9: the deletion warning stays hidden without the choices script', async ({ admin, page }) => {
+	const warning = page.locator('[data-key="field_site_title"] .aofp-warning');
+	const mode = choice(page, 'site_title');
+	await edit(admin, 'en');
+	await mode.selectOption('shared');
+	await expect(warning).toBeVisible();
+	await mode.selectOption('custom');
+	await expect(warning).toBeHidden();
+	await mode.selectOption('shared');
+	await expect(warning).toBeVisible();
+	await mode.selectOption('auto');
+	await expect(warning).toBeHidden();
+
+	const script = page.waitForRequest('**/assets/choices.js*');
+	await page.route('**/assets/choices.js*', route => route.abort());
+	await page.reload();
+	await script;
+	await expect(warning).toHaveCount(1);
+	await expect(warning).toBeHidden();
+});
+
+test('F5.9: selecting removal before script initialization opens the preview', async ({ admin, page }) => {
+	await edit(admin, 'en');
+	let release;
+	const ready = new Promise(resolve => { release = resolve; });
+	await page.route('**/assets/choices.js*', async route => {
+		await ready;
+		await route.continue();
+	});
+	await page.reload({ waitUntil: 'commit' });
+	const warning = page.locator('[data-key="field_site_title"] .aofp-warning');
+	const preview = page.locator('[data-key="field_site_title"] details');
+	try {
+		await expect(warning).toHaveCount(1);
+		await expect(warning).toBeHidden();
+		await preview.evaluate(details => { details.open = false; });
+		await choice(page, 'site_title').selectOption('shared');
+	} finally {
+		release();
+	}
+	await expect(warning).toBeVisible();
+	await expect(preview.locator('div')).toBeVisible();
+});

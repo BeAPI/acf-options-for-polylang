@@ -60,6 +60,10 @@ A stored empty string cannot establish the editor’s intent. Preserve existing 
 - **Keep this language’s value, even if empty** lets an editor intentionally clear a field. For a repeater, the choice applies to the entire list.
 - **Remove translation and follow All languages** previews shared content separately. Saving deletes the translation and its ACF reference, clears customization and returns the field to automatic inheritance. Leaving without saving changes nothing.
 
+A local choice covers the child fields loaded by a group, grouped clone or flexible content layout. A prefixed clone and its source have independent choices. Automatic mode keeps the existing rules, including the prohibition on matching repeater rows by position.
+
+ACF submits an unchecked toggle as `"0"`. A boolean false default and a numeric zero default have the same meaning for an untouched toggle. An existing local false remains a translation. The deletion warning starts hidden in the HTML and appears only when the editor selects removal.
+
 The controls appear on localized options pages with fallback enabled. Every choice is tied to the page, language and field. A non-autoloaded WordPress option stores only customized field keys for each localized storage ID. Removing the last customization removes the option. There is no migration. ACF's `delete_field()` also clears customization. Switching the language attribute continues to select a separate set of storage keys.
 
 ## REST language selection (L6)
