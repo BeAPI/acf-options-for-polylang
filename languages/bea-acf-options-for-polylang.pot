@@ -22,63 +22,63 @@ msgstr ""
 "X-Poedit-SearchPathExcluded-0: *.js\n"
 
 #. translators: %s: current language name
-#: classes/admin.php:42
+#: classes/admin.php:43
 #, php-format
 msgid "You are changing the options for language %s"
 msgstr ""
 
-#: classes/admin.php:44
+#: classes/admin.php:45
 msgid ""
 "<strong>Be careful</strong>, you are going to modify the untranslated "
 "options, they will probably be used as defaults if the translation is not "
 "completed."
 msgstr ""
 
-#: classes/admin.php:47
+#: classes/admin.php:48
 msgid "Use the language switcher in the admin bar to change the language."
 msgstr ""
 
-#: classes/admin.php:149
+#: classes/admin.php:169
 msgid "Automatic · currently using All languages"
 msgstr ""
 
-#: classes/admin.php:149
+#: classes/admin.php:169
 msgid "Automatic · currently using this translation"
 msgstr ""
 
-#: classes/admin.php:154 classes/admin.php:155
+#: classes/admin.php:174 classes/admin.php:175
 msgid "Translation"
 msgstr ""
 
-#: classes/admin.php:157
+#: classes/admin.php:177
 msgid "Keep this language’s value, even if empty"
 msgstr ""
 
-#: classes/admin.php:158
+#: classes/admin.php:178
 msgid "Remove translation and follow All languages"
 msgstr ""
 
-#: classes/admin.php:161
+#: classes/admin.php:181
 msgid "Saving deletes this translation. Future changes in All languages will appear here."
 msgstr ""
 
-#: classes/admin.php:164
+#: classes/admin.php:184
 msgid "Preview unavailable for this field type."
 msgstr ""
 
-#: classes/admin.php:166
+#: classes/admin.php:186
 msgid "View the shared value in All languages."
 msgstr ""
 
-#: classes/admin.php:167
+#: classes/admin.php:187
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: classes/admin.php:172
+#: classes/admin.php:192
 msgid "Preview from All languages"
 msgstr ""
 
-#: classes/admin.php:173
+#: classes/admin.php:193
 msgid "No value in All languages"
 msgstr ""
 
@@ -107,11 +107,11 @@ msgstr ""
 msgid "Related"
 msgstr ""
 
-#: classes/admin.php:107 tests/mu-plugins/setup-polylang.php:313
+#: classes/admin.php:127 tests/mu-plugins/setup-polylang.php:313
 msgid "Yes"
 msgstr ""
 
-#: classes/admin.php:107 tests/mu-plugins/setup-polylang.php:313
+#: classes/admin.php:127 tests/mu-plugins/setup-polylang.php:313
 msgid "No"
 msgstr ""
 

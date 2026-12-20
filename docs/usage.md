@@ -32,7 +32,7 @@ In **Automatic** mode, to use the shared message again, clear the French text an
 
 Text, textarea, number, email and URL fields show a read-only preview. Toggles show **Yes** or **No**. Select and radio fields show the labels of the selected choices.
 
-For other fields, including images, galleries, repeaters and passwords, choose **View the shared value in All languages**. This opens the same settings page in a new tab. Your unsaved translation stays in the original tab. The link also appears if a stored choice no longer has a label.
+For other fields, including images, galleries, repeaters and passwords, choose **View the shared value in All languages**. This opens the same settings page in a new tab. Your unsaved translation stays in the original tab. Saving there still updates the language you started editing, even if you opened the editor without a language in the URL. The link also appears if a stored choice no longer has a label.
 
 Opening the link does not change inheritance. **Remove translation and follow All languages** deletes the local value when you save. **Keep this language’s value, even if empty** preserves an intentionally empty translation.
 

@@ -1,16 +1,16 @@
 # OpenSpec scenario coverage
 
-**All 63 scenarios passed.** The F5 checks cover the editor, saved values and public reads. The legacy clearing checks still run separately.
+**All 64 scenarios passed.** The F5 checks cover the editor, saved values and public reads. The legacy clearing checks still run separately.
 
-The matrix follows the 63 scenarios in the [approved proposal](../openspec/changes/define-option-behavior/proposal.md). Each ID combines a requirement and the scenario position within it. Follow the scenario link for its acceptance criteria and the evidence links for the assertions. Several tests can support one scenario and one test can cover several scenarios.
+The matrix follows the 64 scenarios in the [approved proposal](../openspec/changes/define-option-behavior/proposal.md). Each ID combines a requirement and the scenario position within it. Follow the scenario link for its acceptance criteria and the evidence links for the assertions. Several tests can support one scenario and one test can cover several scenarios.
 
 | Capability | Scenarios | Passed | Failed |
 | --- | ---: | ---: | ---: |
 | Localized options | 20 | 20 | 0 |
-| Fallback | 29 | 29 | 0 |
+| Fallback | 30 | 30 | 0 |
 | Untranslated context | 4 | 4 | 0 |
 | GraphQL | 10 | 10 | 0 |
-| **Total** | **63** | **63** | **0** |
+| **Total** | **64** | **64** | **0** |
 
 ## Regression checks for F5
 
@@ -85,6 +85,7 @@ See [TESTING.md](../TESTING.md) for the commands. The local run used WordPress 7
 | F5.9 | [Deletion warning before initialization](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-deletion-warning-before-initialization) | Pass | [Inheritance L327](Test_Inheritance.php#L327), [Playwright L308](e2e/options.spec.js#L308), [Playwright L329](e2e/options.spec.js#L329) | Verify hidden initial HTML, changes in both directions, a blocked script and an early removal choice while the script loads. |
 | F5.10 | [Display labels for choices](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-display-labels-for-choices) | Pass | [Inheritance L455](Test_Inheritance.php#L455) | Render radio and select labels in order, including grouped and zero keys. Hide unrecognized keys. |
 | F5.11 | [Open shared settings without losing edits](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-open-shared-settings-without-losing-edits) | Pass | [Playwright L352](e2e/options.spec.js#L352), [Inheritance L483](Test_Inheritance.php#L483), [Inheritance L519](Test_Inheritance.php#L519), [Inheritance L200](Test_Inheritance.php#L200) | Open the same page in a new tab, keep unsaved text, preserve submenu parameters and skip shared reads for unsupported types. |
+| F5.12 | [Preserve the original language across tabs](../openspec/changes/define-option-behavior/specs/option-fallback/spec.md#scenario-preserve-the-original-language-across-tabs) | Pass | [Playwright L373](e2e/options.spec.js#L373), [Inheritance L531](Test_Inheritance.php#L531) | Open an implicit English editor and a shared tab. Verify the AJAX language on the server, save the translation and its choice, reload both values and retain unrelated query parameters. |
 
 ## Untranslated context
 

@@ -527,4 +527,34 @@ class Test_Inheritance extends \WP_UnitTestCase {
 			$_parent_pages = $before;
 		}
 	}
+
+	public function test_only_implicit_localized_editor_gets_redirect_to_the_resolved_slug() {
+		$before = [ $_GET, $_SERVER ];
+		$locations = [];
+		$capture = static function ( $url ) use ( &$locations ) {
+			$locations[] = $url;
+			return false;
+		};
+		add_filter( 'wp_redirect', $capture );
+		try {
+			$_SERVER['REQUEST_METHOD'] = 'GET';
+			$_SERVER['REQUEST_URI'] = '/wp-admin/edit.php?post_type=book&page=' . self::PAGE;
+			$_GET = [ 'page' => self::PAGE ];
+			$this->admin->pin_editor_language();
+			$this->assertSame( [ $_SERVER['REQUEST_URI'] . '&lang=en' ], $locations );
+
+			$_GET['lang'] = 'en';
+			$this->admin->pin_editor_language();
+			unset( $_GET['lang'] );
+			$_SERVER['REQUEST_METHOD'] = 'POST';
+			$this->admin->pin_editor_language();
+			$_SERVER['REQUEST_METHOD'] = 'GET';
+			PLL()->curlang = false;
+			$this->admin->pin_editor_language();
+			$this->assertCount( 1, $locations );
+		} finally {
+			remove_filter( 'wp_redirect', $capture );
+			list( $_GET, $_SERVER ) = $before;
+		}
+	}
 }

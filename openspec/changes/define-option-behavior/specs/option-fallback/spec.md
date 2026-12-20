@@ -130,3 +130,8 @@ When fallback is enabled the plugin SHALL offer “Remove translation and follow
 #### Scenario: Open shared settings without losing edits
 - **WHEN** the editor has unsaved local edits and follows “View the shared value in All languages.” for an image, gallery, file, relationship, post object, taxonomy, user, repeater, group, clone, flexible content, password or another unsupported field
 - **THEN** the same options page opens in All languages in a new tab. The original form keeps its language, edits and inheritance controls. The plugin does not fetch the shared value for an inline preview of these field types.
+
+#### Scenario: Preserve the original language across tabs
+- **GIVEN** an editor opens a localized options page without a language parameter and Polylang resolves the language from the editor’s preference
+- **WHEN** the editor opens the shared value in All languages and then triggers ACF AJAX requests and saves the original form
+- **THEN** the requests and save use the original language. The translated value and inheritance choice survive a reload, the shared value stays unchanged and the original page keeps its other query parameters.

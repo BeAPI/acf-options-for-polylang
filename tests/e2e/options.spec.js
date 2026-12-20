@@ -197,12 +197,12 @@ test('F5.1–4 and G2.7: cancel, customize and restore one translation', async (
 	await page.fill(title, 'Bonjour');
 	await choice(page, 'site_description').selectOption('shared');
 	await save(page);
-
 	await edit(admin, 'en');
+	const titleChoice = choice(page, 'site_title');
+	await titleChoice.selectOption('auto');
 	await page.fill(title, 'Hello');
 	await page.fill(description, 'News');
 	await save(page);
-	const titleChoice = choice(page, 'site_title');
 	const warning = page.locator('[data-key="field_site_title"] .aofp-warning');
 	await expect(titleChoice.locator('option:checked')).toHaveText('Automatic · currently using this translation');
 	await expect(warning).toBeHidden();
@@ -368,4 +368,36 @@ test('F5.11: open the same page in All languages without losing unsaved edits', 
 	}
 	await expect(page.locator(title)).toHaveValue('Unsaved English draft');
 	await expect(page.locator(notice)).toContainText('English');
+});
+
+test('F5.12: a shared tab cannot redirect AJAX or saves from an implicit language', async ({ admin, page }) => {
+	await edit(admin, 'all');
+	await page.fill(title, 'Shared before opening');
+	await save(page);
+	await edit(admin, 'en');
+	await choice(page, 'site_title').selectOption('auto');
+	await page.fill(title, 'English before opening');
+	await save(page);
+	await admin.visitAdminPage('admin.php', 'page=theme-general-settings&source=editor');
+	await expect(page.locator(notice)).toContainText('English');
+	await page.fill(title, 'English after opening');
+	await choice(page, 'site_title').selectOption('custom');
+	const popup = page.waitForEvent('popup');
+	await page.locator('[data-key="field_gallery"] .aofp-choice a').click();
+	const shared = await popup;
+	await expect(shared.locator(notice)).toContainText('untranslated options');
+	const language = await page.evaluate(async () => {
+		const data = window.acf.prepareForAjax({ action: 'aofp_editor_language' });
+		return await window.jQuery.post(window.ajaxurl, data);
+	});
+	expect.soft(language).toBe('en');
+	await save(page);
+	await expect.soft(page.locator(notice)).toContainText('English', { timeout: 1500 });
+	expect(new URL(page.url()).searchParams.get('source')).toBe('editor');
+	await shared.reload();
+	await expect.soft(shared.locator(title)).toHaveValue('Shared before opening', { timeout: 1500 });
+	await shared.close();
+	await edit(admin, 'en');
+	await expect(page.locator(title)).toHaveValue('English after opening');
+	await expect(choice(page, 'site_title')).toHaveValue('custom');
 });

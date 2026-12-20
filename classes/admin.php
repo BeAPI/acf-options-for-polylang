@@ -12,6 +12,7 @@ class Admin {
 	 * Register hooks
 	 */
 	protected function init() {
+		add_action( 'admin_init', [ $this, 'pin_editor_language' ], 20 );
 		add_action( 'acf/render_field', [ $this, 'render_choice' ], 20 );
 		add_action( 'acf/save_post', [ $this, 'save_choices' ], 5 );
 		add_action( 'acf/input/admin_enqueue_scripts', [ $this, 'enqueue' ] );
@@ -50,8 +51,27 @@ class Admin {
 		echo '<p class="misc-pub-section">' . $output . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
+	/** ACF posts to the current URL. Another tab can change Polylang's user preference. */
+	public function pin_editor_language() {
+		if ( 'GET' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || wp_doing_ajax() || ! empty( $_GET['lang'] ) ) {
+			return;
+		}
+		if ( ! function_exists( 'pll_current_language' ) || ! $this->localized_page() ) {
+			return;
+		}
+
+		$slug = pll_current_language( 'slug' );
+		if ( $slug && wp_safe_redirect( add_query_arg( 'lang', $slug ) ) ) {
+			exit;
+		}
+	}
+
 	public function enqueue() {
 		if ( $this->localized_page() ) {
+			// ACF sends this slug with prepareForAjax() even when storage uses locales.
+			if ( function_exists( 'acf_localize_data' ) && function_exists( 'pll_current_language' ) ) {
+				acf_localize_data( [ 'language' => pll_current_language( 'slug' ) ] );
+			}
 			wp_enqueue_style( 'bea-aofp-choices', BEA_ACF_OPTIONS_FOR_POLYLANG_URL . 'assets/choices.css', [], BEA_ACF_OPTIONS_FOR_POLYLANG_VERSION );
 			wp_enqueue_script( 'bea-aofp-choices', BEA_ACF_OPTIONS_FOR_POLYLANG_URL . 'assets/choices.js', [], BEA_ACF_OPTIONS_FOR_POLYLANG_VERSION, true );
 		}
